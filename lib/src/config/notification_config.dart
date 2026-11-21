@@ -1,7 +1,7 @@
 import 'package:meta/meta.dart';
-import 'package:notification_kit/src/config/foreground_policy.dart';
-import 'package:notification_kit/src/config/type_lookup.dart';
-import 'package:notification_kit/src/payload/notification_payload.dart';
+import 'package:notiflow/src/config/foreground_policy.dart';
+import 'package:notiflow/src/config/type_lookup.dart';
+import 'package:notiflow/src/payload/notification_payload.dart';
 
 /// How much a channel may interrupt.
 enum KitImportance {

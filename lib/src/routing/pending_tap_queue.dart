@@ -1,5 +1,5 @@
-import 'package:notification_kit/src/display/seen_messages.dart';
-import 'package:notification_kit/src/routing/notification_tap.dart';
+import 'package:notiflow/src/display/seen_messages.dart';
+import 'package:notiflow/src/routing/notification_tap.dart';
 
 /// Holds the latest tap until the app is ready, then delivers it once.
 ///

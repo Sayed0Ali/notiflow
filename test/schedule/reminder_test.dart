@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:notification_kit/notification_kit.dart';
-import 'package:notification_kit/src/display/local_id.dart';
-import 'package:notification_kit/src/platform/local_notifications_gateway.dart';
+import 'package:notiflow/notiflow.dart';
+import 'package:notiflow/src/display/local_id.dart';
+import 'package:notiflow/src/platform/local_notifications_gateway.dart';
 
 import '../support/fakes.dart';
 import '../support/memory_key_value_store.dart';

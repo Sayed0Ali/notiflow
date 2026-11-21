@@ -1,11 +1,11 @@
 import 'dart:convert';
 
-import 'package:notification_kit/src/display/display_decider.dart';
-import 'package:notification_kit/src/display/seen_messages.dart';
-import 'package:notification_kit/src/observability/notification_observer.dart';
-import 'package:notification_kit/src/payload/payload_parser.dart';
-import 'package:notification_kit/src/platform/local_notifications_gateway.dart';
-import 'package:notification_kit/src/platform/messaging_gateway.dart';
+import 'package:notiflow/src/display/display_decider.dart';
+import 'package:notiflow/src/display/seen_messages.dart';
+import 'package:notiflow/src/observability/notification_observer.dart';
+import 'package:notiflow/src/payload/payload_parser.dart';
+import 'package:notiflow/src/platform/local_notifications_gateway.dart';
+import 'package:notiflow/src/platform/messaging_gateway.dart';
 
 /// The path every incoming push takes, in the app and in the background
 /// isolate: parse, de-dup, decide, display, report.

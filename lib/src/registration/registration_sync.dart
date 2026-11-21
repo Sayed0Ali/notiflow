@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:notification_kit/src/observability/notification_observer.dart';
-import 'package:notification_kit/src/platform/key_value_store.dart';
-import 'package:notification_kit/src/registration/device_registration.dart';
-import 'package:notification_kit/src/registration/retry_policy.dart';
+import 'package:notiflow/src/observability/notification_observer.dart';
+import 'package:notiflow/src/platform/key_value_store.dart';
+import 'package:notiflow/src/registration/device_registration.dart';
+import 'package:notiflow/src/registration/retry_policy.dart';
 
 /// Keeps the backend's copy of this installation in step with the app.
 ///
@@ -29,11 +29,11 @@ class RegistrationSync {
        _random = random ?? Random();
 
   /// Where the last successful registration is kept.
-  static const String syncedKey = 'notification_kit.registration';
+  static const String syncedKey = 'notiflow.registration';
 
   /// Where an unregister that hasn't reached the backend is kept.
   static const String pendingUnregisterKey =
-      'notification_kit.pending_unregister';
+      'notiflow.pending_unregister';
 
   /// The device's platform.
   final DevicePlatform platform;

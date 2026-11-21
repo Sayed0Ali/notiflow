@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:notification_kit/src/display/local_id.dart';
+import 'package:notiflow/src/display/local_id.dart';
 
 void main() {
   test('is stable, positive and differs between keys', () {

@@ -1,4 +1,4 @@
-import 'package:notification_kit/src/platform/key_value_store.dart';
+import 'package:notiflow/src/platform/key_value_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// `KeyValueStore` on shared_preferences. Every read reloads first so

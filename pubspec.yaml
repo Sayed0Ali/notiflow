@@ -1,4 +1,4 @@
-name: notification_kit
+name: notiflow
 description: >-
   App-agnostic push and local notifications for Flutter: FCM (Firebase
   Installation IDs) + flutter_local_notifications behind small interfaces.

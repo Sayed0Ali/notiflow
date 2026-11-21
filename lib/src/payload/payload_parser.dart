@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:meta/meta.dart';
-import 'package:notification_kit/src/payload/notification_payload.dart';
+import 'package:notiflow/src/payload/notification_payload.dart';
 
 /// The result of parsing: a payload (null when unusable) and what was
 /// wrong with the input.

@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:notification_kit/src/config/foreground_policy.dart';
-import 'package:notification_kit/src/config/notification_config.dart';
-import 'package:notification_kit/src/display/display_decider.dart';
-import 'package:notification_kit/src/display/local_id.dart';
-import 'package:notification_kit/src/payload/notification_payload.dart';
+import 'package:notiflow/src/config/foreground_policy.dart';
+import 'package:notiflow/src/config/notification_config.dart';
+import 'package:notiflow/src/display/display_decider.dart';
+import 'package:notiflow/src/display/local_id.dart';
+import 'package:notiflow/src/payload/notification_payload.dart';
 
 final _now = DateTime.utc(2026, 11, 21, 12);
 

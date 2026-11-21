@@ -1,11 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:notification_kit/notification_kit.dart';
-import 'package:notification_kit/src/background/background_entry.dart';
-import 'package:notification_kit/src/platform/local_notifications_gateway.dart';
-import 'package:notification_kit/src/platform/messaging_gateway.dart';
-import 'package:notification_kit/src/storage_keys.dart';
+import 'package:notiflow/notiflow.dart';
+import 'package:notiflow/src/background/background_entry.dart';
+import 'package:notiflow/src/platform/local_notifications_gateway.dart';
+import 'package:notiflow/src/platform/messaging_gateway.dart';
+import 'package:notiflow/src/storage_keys.dart';
 
 import 'support/fakes.dart';
 import 'support/memory_key_value_store.dart';

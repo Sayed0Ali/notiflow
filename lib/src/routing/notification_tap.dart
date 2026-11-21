@@ -1,5 +1,5 @@
 import 'package:meta/meta.dart';
-import 'package:notification_kit/src/payload/notification_payload.dart';
+import 'package:notiflow/src/payload/notification_payload.dart';
 
 /// Where a tap came from.
 enum TapSource {

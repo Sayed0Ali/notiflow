@@ -1,6 +1,6 @@
 import 'package:meta/meta.dart';
-import 'package:notification_kit/src/payload/notification_payload.dart';
-import 'package:notification_kit/src/platform/local_notifications_gateway.dart';
+import 'package:notiflow/src/payload/notification_payload.dart';
+import 'package:notiflow/src/platform/local_notifications_gateway.dart';
 
 /// A notification the app schedules on the device.
 @immutable

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:notification_kit/src/payload/notification_payload.dart';
-import 'package:notification_kit/src/payload/payload_parser.dart';
+import 'package:notiflow/src/payload/notification_payload.dart';
+import 'package:notiflow/src/payload/payload_parser.dart';
 
 void main() {
   const parser = PayloadParser();

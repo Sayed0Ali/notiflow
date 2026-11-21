@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:notification_kit/src/config/foreground_policy.dart';
-import 'package:notification_kit/src/config/notification_config.dart';
-import 'package:notification_kit/src/payload/notification_payload.dart';
+import 'package:notiflow/src/config/foreground_policy.dart';
+import 'package:notiflow/src/config/notification_config.dart';
+import 'package:notiflow/src/payload/notification_payload.dart';
 
 const _privacy = PrivacyDefaults(
   genericTitle: {'ar': 'سواء', 'en': 'SWAA'},

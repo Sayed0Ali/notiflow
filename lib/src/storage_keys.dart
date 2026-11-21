@@ -1,20 +1,20 @@
-/// Every key the kit stores, in one place (all under `notification_kit.`).
+/// Every key the kit stores, in one place (all under `notiflow.`).
 abstract final class StorageKeys {
   /// Ids of handled messages (de-dup).
-  static const String seen = 'notification_kit.seen';
+  static const String seen = 'notiflow.seen';
 
   /// Keys of routed push taps.
-  static const String routed = 'notification_kit.routed';
+  static const String routed = 'notiflow.routed';
 
   /// Subscribed topics.
-  static const String topics = 'notification_kit.topics';
+  static const String topics = 'notiflow.topics';
 
   /// The last installation id, to notice a change.
-  static const String lastInstallationId = 'notification_kit.last_fid';
+  static const String lastInstallationId = 'notiflow.last_fid';
 
   /// Settings the background isolate needs.
-  static const String backgroundSettings = 'notification_kit.background';
+  static const String backgroundSettings = 'notiflow.background';
 
   /// Buttons tapped without opening the app, waiting for the app.
-  static const String backgroundActions = 'notification_kit.bg_actions';
+  static const String backgroundActions = 'notiflow.bg_actions';
 }

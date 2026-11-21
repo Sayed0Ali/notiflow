@@ -1,10 +1,10 @@
 import 'dart:convert';
 
-import 'package:notification_kit/src/config/notification_config.dart';
-import 'package:notification_kit/src/display/local_id.dart';
-import 'package:notification_kit/src/platform/key_value_store.dart';
-import 'package:notification_kit/src/platform/local_notifications_gateway.dart';
-import 'package:notification_kit/src/schedule/reminder.dart';
+import 'package:notiflow/src/config/notification_config.dart';
+import 'package:notiflow/src/display/local_id.dart';
+import 'package:notiflow/src/platform/key_value_store.dart';
+import 'package:notiflow/src/platform/local_notifications_gateway.dart';
+import 'package:notiflow/src/schedule/reminder.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 /// How a reminder was scheduled.
@@ -34,7 +34,7 @@ class ReminderScheduler {
   }) : _localNow = localNow ?? _deviceNow;
 
   /// Where scheduled reminders are kept.
-  static const String storageKey = 'notification_kit.reminders';
+  static const String storageKey = 'notiflow.reminders';
 
   /// Use exact alarms when the system allows them.
   final bool preferExact;

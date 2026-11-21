@@ -1,4 +1,4 @@
-import 'package:notification_kit/src/platform/key_value_store.dart';
+import 'package:notiflow/src/platform/key_value_store.dart';
 
 /// Remembers the most recent message ids, so the same message is never
 /// handled twice: not when FCM redelivers it, not when both the

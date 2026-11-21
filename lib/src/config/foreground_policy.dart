@@ -1,5 +1,5 @@
 import 'package:meta/meta.dart';
-import 'package:notification_kit/src/config/type_lookup.dart';
+import 'package:notiflow/src/config/type_lookup.dart';
 
 /// What happens to a message that arrives while the app is open.
 enum ForegroundMode {

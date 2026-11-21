@@ -4,11 +4,11 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:notification_kit/src/background/background_entry.dart';
-import 'package:notification_kit/src/config/notification_config.dart';
-import 'package:notification_kit/src/display/display_decider.dart';
-import 'package:notification_kit/src/payload/notification_payload.dart';
-import 'package:notification_kit/src/platform/local_notifications_gateway.dart';
+import 'package:notiflow/src/background/background_entry.dart';
+import 'package:notiflow/src/config/notification_config.dart';
+import 'package:notiflow/src/display/display_decider.dart';
+import 'package:notiflow/src/payload/notification_payload.dart';
+import 'package:notiflow/src/platform/local_notifications_gateway.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 /// `LocalNotificationsGateway` on flutter_local_notifications.
@@ -229,7 +229,7 @@ class FlnGateway implements LocalNotificationsGateway {
       await file.writeAsBytes(bytes.takeBytes(), flush: true);
       return file.path;
     } on Object catch (error) {
-      debugPrint('notification_kit: image not attached ($error)');
+      debugPrint('notiflow: image not attached ($error)');
       return null;
     } finally {
       client.close(force: true);

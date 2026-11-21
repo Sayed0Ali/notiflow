@@ -1,8 +1,8 @@
 import 'package:meta/meta.dart';
-import 'package:notification_kit/src/config/foreground_policy.dart';
-import 'package:notification_kit/src/config/notification_config.dart';
-import 'package:notification_kit/src/display/local_id.dart';
-import 'package:notification_kit/src/payload/notification_payload.dart';
+import 'package:notiflow/src/config/foreground_policy.dart';
+import 'package:notiflow/src/config/notification_config.dart';
+import 'package:notiflow/src/display/local_id.dart';
+import 'package:notiflow/src/payload/notification_payload.dart';
 
 /// Why a message was not handed on.
 enum DropReason {

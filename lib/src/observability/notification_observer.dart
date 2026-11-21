@@ -1,5 +1,5 @@
 import 'package:meta/meta.dart';
-import 'package:notification_kit/src/display/display_decider.dart';
+import 'package:notiflow/src/display/display_decider.dart';
 
 /// What happened to a message.
 enum NotificationEventKind {

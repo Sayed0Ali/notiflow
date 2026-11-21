@@ -1,11 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:notification_kit/notification_kit.dart';
-import 'package:notification_kit/src/display/display_decider.dart';
-import 'package:notification_kit/src/display/message_pipeline.dart';
-import 'package:notification_kit/src/display/seen_messages.dart';
-import 'package:notification_kit/src/platform/messaging_gateway.dart';
+import 'package:notiflow/notiflow.dart';
+import 'package:notiflow/src/display/display_decider.dart';
+import 'package:notiflow/src/display/message_pipeline.dart';
+import 'package:notiflow/src/display/seen_messages.dart';
+import 'package:notiflow/src/platform/messaging_gateway.dart';
 
 import '../support/fakes.dart';
 import '../support/memory_key_value_store.dart';

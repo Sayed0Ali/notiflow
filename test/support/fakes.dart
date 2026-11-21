@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:notification_kit/notification_kit.dart';
-import 'package:notification_kit/src/display/display_decider.dart';
-import 'package:notification_kit/src/platform/local_notifications_gateway.dart';
-import 'package:notification_kit/src/platform/messaging_gateway.dart';
-import 'package:notification_kit/src/platform/timezone_gateway.dart';
+import 'package:notiflow/notiflow.dart';
+import 'package:notiflow/src/display/display_decider.dart';
+import 'package:notiflow/src/platform/local_notifications_gateway.dart';
+import 'package:notiflow/src/platform/messaging_gateway.dart';
+import 'package:notiflow/src/platform/timezone_gateway.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 

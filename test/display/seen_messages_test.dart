@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:notification_kit/src/display/seen_messages.dart';
+import 'package:notiflow/src/display/seen_messages.dart';
 
 import '../support/memory_key_value_store.dart';
 

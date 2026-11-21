@@ -1,4 +1,4 @@
-import 'package:notification_kit/src/platform/key_value_store.dart';
+import 'package:notiflow/src/platform/key_value_store.dart';
 
 /// In-memory store; two instances can share [values] to act like two
 /// isolates over the same preferences file.

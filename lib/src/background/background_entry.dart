@@ -4,16 +4,16 @@ import 'dart:ui' show DartPluginRegistrant;
 
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:notification_kit/src/config/notification_config.dart';
-import 'package:notification_kit/src/display/display_decider.dart';
-import 'package:notification_kit/src/display/message_pipeline.dart';
-import 'package:notification_kit/src/display/seen_messages.dart';
-import 'package:notification_kit/src/observability/notification_observer.dart';
-import 'package:notification_kit/src/platform/firebase_messaging_gateway.dart';
-import 'package:notification_kit/src/platform/fln_gateway.dart';
-import 'package:notification_kit/src/platform/key_value_store.dart';
-import 'package:notification_kit/src/platform/shared_preferences_store.dart';
-import 'package:notification_kit/src/storage_keys.dart';
+import 'package:notiflow/src/config/notification_config.dart';
+import 'package:notiflow/src/display/display_decider.dart';
+import 'package:notiflow/src/display/message_pipeline.dart';
+import 'package:notiflow/src/display/seen_messages.dart';
+import 'package:notiflow/src/observability/notification_observer.dart';
+import 'package:notiflow/src/platform/firebase_messaging_gateway.dart';
+import 'package:notiflow/src/platform/fln_gateway.dart';
+import 'package:notiflow/src/platform/key_value_store.dart';
+import 'package:notiflow/src/platform/shared_preferences_store.dart';
+import 'package:notiflow/src/storage_keys.dart';
 
 /// What the background isolate needs, saved by `NotificationKit.init`.
 class BackgroundSettings {

@@ -1,4 +1,4 @@
-# notification_kit
+# notiflow
 
 App-agnostic push and local notifications for Flutter, built on
 `firebase_messaging` (Firebase Installation IDs) and

@@ -1,6 +1,6 @@
 import 'package:meta/meta.dart';
-import 'package:notification_kit/src/config/notification_config.dart';
-import 'package:notification_kit/src/display/display_decider.dart';
+import 'package:notiflow/src/config/notification_config.dart';
+import 'package:notiflow/src/display/display_decider.dart';
 
 /// A tap on (or an action of) a notification the kit displayed.
 @immutable

@@ -1,7 +1,7 @@
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
-import 'package:notification_kit/src/background/background_entry.dart';
-import 'package:notification_kit/src/platform/messaging_gateway.dart';
+import 'package:notiflow/src/background/background_entry.dart';
+import 'package:notiflow/src/platform/messaging_gateway.dart';
 
 /// `MessagingGateway` on firebase_messaging (FID registration mode).
 class FirebaseMessagingGateway implements MessagingGateway {
