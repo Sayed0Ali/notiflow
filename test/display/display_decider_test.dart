@@ -19,6 +19,9 @@ final _decider = DisplayDecider(
     ],
     defaultChannelId: 'general',
     channelByType: const {'reminder': 'reminders'},
+    actionsByType: const {
+      'reminder': [KitAction(id: 'done', title: 'Done')],
+    },
     privacy: const PrivacyDefaults(
       genericTitle: {'ar': 'سواء', 'en': 'SWAA'},
       genericBody: {'ar': 'لديك إشعار جديد', 'en': 'New notification'},
@@ -34,12 +37,14 @@ DisplayDecision _decide(
   bool inForeground = true,
   bool shownBySystem = false,
   bool isNew = true,
+  bool discreet = true,
   String locale = 'ar',
 }) => _decider.decide(
   payload,
   inForeground: inForeground,
   shownBySystem: shownBySystem,
   isNew: isNew,
+  discreet: discreet,
   now: _now,
   locale: locale,
 );
@@ -80,22 +85,34 @@ void main() {
       );
     });
 
-    test('foreground show: private by default, generic lock-screen text', () {
+    test('discreet: private messages show the generic text', () {
       final decision = _decide(_payload()) as ShowNotification;
       expect(decision.channel.id, 'reminders');
       expect(decision.importance, KitImportance.high);
-      expect(decision.title, 'Check in');
       expect(decision.privacy, PrivacyLevel.private);
-      expect(decision.publicTitle, 'سواء');
-      expect(decision.publicBody, 'لديك إشعار جديد');
+      expect(decision.title, 'سواء');
+      expect(decision.body, 'لديك إشعار جديد');
       expect(decision.localId, localNotificationId('m-1'));
     });
 
-    test('public messages carry no lock-screen replacement', () {
+    test('not discreet: private messages keep their text', () {
+      final decision = _decide(_payload(), discreet: false) as ShowNotification;
+      expect(decision.title, 'Check in');
+      expect(decision.privacy, PrivacyLevel.private);
+    });
+
+    test('public messages keep their text even in discreet mode', () {
       final decision =
           _decide(_payload(privacy: PrivacyLevel.public)) as ShowNotification;
-      expect(decision.publicTitle, isNull);
-      expect(decision.publicBody, isNull);
+      expect(decision.title, 'Check in');
+      expect(decision.body, 'How are you today?');
+    });
+
+    test('actions and the iOS category come from the type', () {
+      final decision =
+          _decide(_payload(type: 'reminder.daily')) as ShowNotification;
+      expect(decision.actions.single.id, 'done');
+      expect(decision.category, 'reminder');
     });
 
     test('the payload priority overrides the channel importance', () {
@@ -153,7 +170,7 @@ void main() {
 
     test('generic text follows the locale', () {
       final decision = _decide(_payload(), locale: 'en-GB') as ShowNotification;
-      expect(decision.publicTitle, 'SWAA');
+      expect(decision.title, 'SWAA');
     });
   });
 }

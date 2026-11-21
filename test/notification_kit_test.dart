@@ -1,8 +1,238 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:notification_kit/notification_kit.dart';
+import 'package:notification_kit/src/background/background_entry.dart';
+import 'package:notification_kit/src/platform/local_notifications_gateway.dart';
+import 'package:notification_kit/src/platform/messaging_gateway.dart';
+import 'package:notification_kit/src/storage_keys.dart';
+
+import 'support/fakes.dart';
+import 'support/memory_key_value_store.dart';
 
 void main() {
-  test('instance is a single shared object', () {
-    expect(NotificationKit.instance, same(NotificationKit.instance));
+  late FakeMessaging messaging;
+  late FakeLocal local;
+  late MemoryKeyValueStore store;
+  late RecordingRouter router;
+  late FakeRegistrar registrar;
+  late RecordingObserver observer;
+  late NotificationKit kit;
+
+  Future<void> init() => kit.init(
+    config: testConfig(),
+    router: router,
+    registrar: registrar,
+    observer: observer,
+    locale: 'ar',
+    appVersion: '1.0.0',
+    messaging: messaging,
+    local: local,
+    store: store,
+    timeZones: FakeTimeZones(),
+    platform: DevicePlatform.android,
+    sleep: (_) async {},
+    listenToLifecycle: false,
+  );
+
+  setUp(() {
+    messaging = FakeMessaging();
+    local = FakeLocal();
+    store = MemoryKeyValueStore();
+    router = RecordingRouter();
+    registrar = FakeRegistrar();
+    observer = RecordingObserver();
+    kit = NotificationKit.forTesting();
+  });
+
+  tearDown(() => kit.dispose());
+
+  test('calls before init fail loudly', () {
+    expect(() => kit.attachUser('u'), throwsStateError);
+  });
+
+  test('init sets up channels, the background handler and settings', () async {
+    await init();
+    expect(local.channels.map((c) => c.id), ['general', 'reminders']);
+    expect(messaging.backgroundHandlerRegistered, isTrue);
+    final saved = await BackgroundSettings.read(store);
+    expect(saved!.locale, 'ar');
+    expect(saved.discreet, isTrue);
+  });
+
+  test('cold-start push tap is routed once, after the app is ready', () async {
+    messaging.initialMessage = const KitRemoteMessage(
+      messageId: 'fcm-1',
+      data: {'id': 'm1', 'type': 'booking.updated', 'route': '/bookings/1'},
+    );
+    await init();
+    expect(router.opened, isEmpty);
+
+    await kit.setRoutingReady(ready: true);
+    expect(router.opened.single.payload.route, '/bookings/1');
+    expect(router.opened.single.source, TapSource.pushLaunch);
+
+    messaging.openedController.add(
+      const KitRemoteMessage(data: {'id': 'm1', 'type': 'booking.updated'}),
+    );
+    await pumpEventQueue();
+    expect(router.opened, hasLength(1));
+  });
+
+  test('cold-start local tap (reminder) is routed after ready', () async {
+    local.launch = LocalResponse(
+      payload: jsonEncode(
+        const NotificationPayload(
+          id: 'reminder.checkin',
+          type: 'reminder',
+          route: '/home',
+        ).toData(),
+      ),
+    );
+    await init();
+    await kit.setRoutingReady(ready: true);
+    expect(router.opened.single.source, TapSource.localLaunch);
+    expect(router.opened.single.payload.route, '/home');
+  });
+
+  test('foreground: shown generic when discreet, or handed in-app', () async {
+    await init();
+    final inApp = <ForegroundMessage>[];
+    kit.foregroundMessages.listen(inApp.add);
+
+    messaging.onMessageController
+      ..add(
+        const KitRemoteMessage(
+          data: {'id': 'r1', 'type': 'reminder.checkin'},
+          title: 'Feeling okay?',
+          hasNotification: true,
+        ),
+      )
+      ..add(
+        const KitRemoteMessage(
+          data: {'id': 'c1', 'type': 'message.new'},
+          title: 'Dr. Mona',
+          hasNotification: true,
+        ),
+      );
+    await pumpEventQueue();
+
+    expect(local.shown.single.title, 'سواء');
+    expect(local.shown.single.channel.id, 'reminders');
+    expect(inApp.single.payload.id, 'c1');
+    expect(inApp.single.mode, ForegroundMode.inApp);
+  });
+
+  test('a tap on a kit notification while running is routed', () async {
+    await init();
+    await kit.setRoutingReady(ready: true);
+    local.onResponse!(
+      LocalResponse(
+        payload: jsonEncode(
+          const NotificationPayload(id: 'x', type: 't', route: '/x').toData(),
+        ),
+        actionId: 'done',
+      ),
+    );
+    await pumpEventQueue();
+    expect(router.opened.single.actionId, 'done');
+    expect(observer.events.last.kind, NotificationEventKind.actionTapped);
+  });
+
+  test('permission granted: registers with FCM, then the backend', () async {
+    await init();
+    expect(messaging.registerCalls, 0);
+
+    final result = await kit.requestPermission();
+    expect(result, NotificationPermission.granted);
+    expect(messaging.registerCalls, 1);
+
+    messaging.registeredController.add('fid-1');
+    await pumpEventQueue();
+    await kit.attachUser('u1');
+    final sent = registrar.registered.last;
+    expect(sent.installationId, 'fid-1');
+    expect(sent.pushEnabled, isTrue);
+    expect(sent.locale, 'ar');
+    expect(sent.timezone, 'Africa/Cairo');
+    expect(sent.appVersion, '1.0.0');
+
+    await kit.updateDevice(locale: 'en', discreet: false);
+    expect(registrar.registered.last.locale, 'en');
+    expect(registrar.registered.last.discreet, isFalse);
+  });
+
+  test('an already granted permission registers at init', () async {
+    messaging.status = NotificationPermission.granted;
+    await init();
+    expect(messaging.registerCalls, 1);
+    expect(kit.permission, NotificationPermission.granted);
+  });
+
+  test('no APNs token: FCM registration waits', () async {
+    messaging
+      ..status = NotificationPermission.granted
+      ..apns = null;
+    await init();
+    expect(messaging.registerCalls, 0);
+    expect(observer.logs.last, contains('no APNs token'));
+  });
+
+  test('permission changes are streamed; settings can be opened', () async {
+    await init();
+    final changes = <NotificationPermission>[];
+    kit.permissionChanges.listen(changes.add);
+    messaging.answer = NotificationPermission.permanentlyDenied;
+    await kit.requestPermission();
+    await pumpEventQueue();
+    expect(changes, [NotificationPermission.permanentlyDenied]);
+    await kit.openSystemSettings();
+    expect(local.settingsOpened, 1);
+  });
+
+  test(
+    'topics are kept and resubscribed when the installation changes',
+    () async {
+      await init();
+      await kit.subscribe('lang_ar');
+      await kit.subscribe('general');
+      await kit.unsubscribe('general');
+      messaging.registeredController.add('fid-1');
+      await pumpEventQueue();
+      messaging.subscribed.clear();
+
+      messaging.registeredController.add('fid-2');
+      await pumpEventQueue();
+      expect(messaging.subscribed, ['lang_ar']);
+    },
+  );
+
+  test('buttons tapped while closed are delivered on the next run', () async {
+    await recordBackgroundAction(
+      store,
+      payload: jsonEncode(
+        const NotificationPayload(id: 'r', type: 'reminder').toData(),
+      ),
+      actionId: 'done',
+    );
+    await init();
+    final action = await kit.backgroundActions.first;
+    expect(action.actionId, 'done');
+    expect(action.source, TapSource.backgroundAction);
+    expect(await store.getStringList(StorageKeys.backgroundActions), isNull);
+  });
+
+  test('reminders use generic text in discreet mode', () async {
+    await init();
+    await kit.reminders.schedule(
+      Reminder.daily(
+        id: 'mood',
+        title: 'Log your mood',
+        body: 'b',
+        hour: 21,
+        minute: 0,
+      ),
+    );
+    expect(local.scheduled.single.title, 'سواء');
   });
 }

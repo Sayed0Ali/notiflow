@@ -72,6 +72,33 @@ void main() {
     });
   });
 
+  group('NotificationConfig JSON', () {
+    test('round-trips everything the background isolate needs', () {
+      final config = NotificationConfig(
+        channels: const [
+          KitChannel(id: 'a', name: 'A', description: 'd'),
+          KitChannel(id: 'b', name: 'B', importance: KitImportance.low),
+        ],
+        defaultChannelId: 'a',
+        privacy: _privacy,
+        channelByType: const {'x': 'b'},
+        actionsByType: const {
+          'x': [KitAction(id: 'ok', title: 'OK', opensApp: true)],
+        },
+        foreground: const ForegroundPolicy(
+          fallback: ForegroundMode.silent,
+          byType: {'x': ForegroundMode.inApp},
+        ),
+        androidSmallIcon: 'ic_x',
+      );
+      final copy = NotificationConfig.fromJson(config.toJson());
+      expect(copy.toJson(), config.toJson());
+      expect(copy.categoryFor('x.y'), 'x');
+      expect(copy.actionsFor('x.y').single.opensApp, isTrue);
+      expect(copy.actionsFor('z'), isEmpty);
+    });
+  });
+
   group('PrivacyDefaults', () {
     test('matches the language, its base, then any text', () {
       expect(_privacy.titleFor('ar'), 'سواء');

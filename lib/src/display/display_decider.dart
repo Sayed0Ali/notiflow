@@ -35,8 +35,8 @@ final class ShowNotification extends DisplayDecision {
     required this.body,
     required this.privacy,
     required this.importance,
-    this.publicTitle,
-    this.publicBody,
+    required this.actions,
+    this.category,
   });
 
   /// The message.
@@ -48,23 +48,26 @@ final class ShowNotification extends DisplayDecision {
   /// Stable notification id derived from the message's display key.
   final int localId;
 
-  /// Title to show.
+  /// Title to show: the generic one for private messages in discreet
+  /// mode.
   final String title;
 
-  /// Body to show.
+  /// Body to show, chosen like [title].
   final String body;
 
-  /// Effective privacy (never secret here).
+  /// Effective privacy (never secret here). Android shows private
+  /// notifications as "contents hidden" on a lock screen set to hide
+  /// sensitive content.
   final PrivacyLevel privacy;
 
   /// Effective urgency.
   final KitImportance importance;
 
-  /// Lock-screen title when private.
-  final String? publicTitle;
+  /// Buttons for this message type.
+  final List<KitAction> actions;
 
-  /// Lock-screen body when private.
-  final String? publicBody;
+  /// iOS category id for the buttons, if any.
+  final String? category;
 }
 
 /// Hand the message to the app, without a system notification.
@@ -110,13 +113,14 @@ class DisplayDecider {
   ///
   /// [inForeground]: the app is open. [shownBySystem]: the OS already
   /// displayed it (a notification message while the app was closed).
-  /// [isNew]: its id was not handled before. [locale]: language of the
-  /// generic lock-screen text.
+  /// [isNew]: its id was not handled before. [discreet]: private
+  /// messages get the generic text in [locale] instead of their own.
   DisplayDecision decide(
     NotificationPayload payload, {
     required bool inForeground,
     required bool shownBySystem,
     required bool isNew,
+    required bool discreet,
     required DateTime now,
     required String locale,
   }) {
@@ -141,17 +145,17 @@ class DisplayDecider {
     }
 
     final channel = config.channelFor(payload);
-    final isPrivate = privacy == PrivacyLevel.private;
+    final generic = discreet && privacy == PrivacyLevel.private;
     return ShowNotification(
       payload: payload,
       channel: channel,
       localId: localNotificationId(payload.displayKey),
-      title: payload.title ?? '',
-      body: payload.body ?? '',
+      title: generic ? config.privacy.titleFor(locale) : payload.title ?? '',
+      body: generic ? config.privacy.bodyFor(locale) : payload.body ?? '',
       privacy: privacy,
       importance: _importance(payload.priority) ?? channel.importance,
-      publicTitle: isPrivate ? config.privacy.titleFor(locale) : null,
-      publicBody: isPrivate ? config.privacy.bodyFor(locale) : null,
+      actions: config.actionsFor(payload.type),
+      category: config.categoryFor(payload.type),
     );
   }
 

@@ -10,7 +10,6 @@ environment:
   flutter: ">=3.44.0"
 
 dependencies:
-  app_settings: ^9.0.1
   firebase_core: ^5.2.0
   firebase_messaging: ^17.1.0
   flutter:
