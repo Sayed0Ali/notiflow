@@ -2,7 +2,7 @@ name: notification_kit
 description: >-
   App-agnostic push and local notifications for Flutter: FCM (Firebase
   Installation IDs) + flutter_local_notifications behind small interfaces.
-version: 0.1.0-dev.1
+version: 0.1.0-dev.2
 publish_to: none
 
 environment:
