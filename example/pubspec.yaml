@@ -1,0 +1,21 @@
+name: notiflow_example
+description: Demonstrates every notiflow scenario.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.12.0 <4.0.0"
+  flutter: ">=3.44.0"
+
+dependencies:
+  firebase_core: ^5.2.0
+  flutter:
+    sdk: flutter
+  notiflow:
+    path: ../
+
+dev_dependencies:
+  very_good_analysis: ^11.0.0
+
+flutter:
+  uses-material-design: true

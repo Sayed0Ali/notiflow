@@ -1,0 +1,11 @@
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+include: package:very_good_analysis/analysis_options.yaml
+
+linter:
+  rules:
+    # A demo app, not a library: its widgets need no API docs.
+    public_member_api_docs: false

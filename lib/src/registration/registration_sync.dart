@@ -32,8 +32,7 @@ class RegistrationSync {
   static const String syncedKey = 'notiflow.registration';
 
   /// Where an unregister that hasn't reached the backend is kept.
-  static const String pendingUnregisterKey =
-      'notiflow.pending_unregister';
+  static const String pendingUnregisterKey = 'notiflow.pending_unregister';
 
   /// The device's platform.
   final DevicePlatform platform;

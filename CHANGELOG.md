@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.1.0
+First release. The package was renamed from `notification_kit` to `notiflow`.
+
+- `NotificationKit` facade: `init` before `runApp`, permission flow with
+  `permanentlyDenied` and `openSystemSettings`, topics, `updateDevice`,
+  `updateConfig`.
+- Registration by Firebase Installation ID (`register()` / `onRegistered`),
+  synced to your backend through `DeviceRegistrar` with retries, backoff with
+  jitter, a 7-day heartbeat and account switching.
+- Foreground policy per type (show / inApp / silent) on both platforms, with
+  the `foregroundMessages` stream.
+- Taps from the background, a killed app and local notifications become one
+  `NotificationTap`. A routing gate (`setRoutingReady`) holds one pending tap;
+  a push is routed once.
+- Notification buttons (`KitAction`), handled in the background or routed;
+  background actions arrive on `backgroundActions`.
+- Discreet mode: generic text for private messages and reminders, Android
+  visibility `private`.
+- Reminders (daily, weekly, once): inexact by default, rescheduled on
+  time-zone, language and discreet changes.
+- A background handler you don't write.
+- README, Arabic quick start, ADRs, an example app and CI.
+
 ## 0.1.0-dev.2
 - Payload schema v1: `NotificationPayload` and a `PayloadParser` that never
   throws (warnings instead).
