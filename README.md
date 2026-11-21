@@ -26,9 +26,9 @@ Installation ID) and `flutter_local_notifications` 23. The layer adds:
 notiflow has no opinion about your router, state management, DI or
 analytics. You connect it through three small interfaces.
 
-Arabic quick start: [docs/README.ar.md](docs/README.ar.md) ·
-Architecture: [docs/architecture.md](docs/architecture.md) ·
-Decisions: [docs/adr/](docs/adr/)
+Arabic quick start: [doc/README.ar.md](doc/README.ar.md) ·
+Architecture: [doc/architecture.md](doc/architecture.md) ·
+Decisions: [doc/adr/](doc/adr/)
 
 ---
 
