@@ -3,8 +3,8 @@
 Push and local notifications for Flutter, from the app to the server.
 notiflow is the glue code every app ends up writing around
 `firebase_messaging` and `flutter_local_notifications`, written once,
-unit-tested, and tested on an Android emulator in CI by tapping real
-notifications.
+with unit tests and on-device tests (patrol) that tap real notifications
+on an Android emulator.
 
 ## What it does for you
 

@@ -283,7 +283,9 @@ class NotificationConfig {
         },
       ),
       stylesByType: {
-        for (final entry in _strings(json['stylesByType'] ?? const {}).entries)
+        for (final entry in _strings(
+          json['stylesByType'] ?? const <String, Object?>{},
+        ).entries)
           entry.key: KitStyle.values.byName(entry.value),
       },
       androidSmallIcon: json['androidSmallIcon']! as String,

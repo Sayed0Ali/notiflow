@@ -12,7 +12,10 @@ on one Android phone and one iPhone, and record the screen.
 ## Setup
 
 1. `cd example && flutterfire configure --platforms=android,ios`
-2. `dart run notiflow:doctor`: every check should pass.
+2. `dart run notiflow:doctor`: every check should pass. For iOS, first
+   add the Push Notifications capability to Runner in Xcode (Signing &
+   Capabilities). The example doesn't ship one, because the entitlement
+   is tied to your Apple team.
 3. `flutter run --release`, allow notifications, and copy the
    Installation ID from the screen.
 4. Send pushes to it with `notiflow-server`, or with the JSON in the
