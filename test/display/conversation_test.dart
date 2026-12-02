@@ -157,6 +157,51 @@ void main() {
     expect(local.shown.last.localId, local.shown.first.localId);
   });
 
+  group('after a reply', () {
+    late FakeLocal local;
+    late MemoryKeyValueStore store;
+
+    setUp(() async {
+      local = FakeLocal();
+      store = MemoryKeyValueStore();
+      await BackgroundSettings(
+        config: chatConfig(),
+        locale: 'en',
+        discreet: false,
+      ).write(store);
+      await ConversationStore(store).add(
+        'c1',
+        ConversationMessage(text: 'Hi', at: DateTime.utc(2026), sender: 'Mona'),
+      );
+    });
+
+    test('a conversation is redrawn quietly with the reply last', () async {
+      await redrawAfterReply(
+        store,
+        local,
+        payload: jsonEncode({...chatData('m1'), 'title': 'Mona', 'body': 'Hi'}),
+        input: 'On my way',
+      );
+      final shown = local.shown.single;
+      expect(shown.quiet, isTrue);
+      expect(shown.localId, localNotificationId('conv:c1'));
+      expect(shown.conversation.map((l) => l.text), ['Hi', 'On my way']);
+      expect(shown.conversation.last.sender, isNull);
+    });
+
+    test('any other notification is removed', () async {
+      final plain = {...chatData('m2')}..remove('conversation');
+      await redrawAfterReply(
+        store,
+        local,
+        payload: jsonEncode(plain),
+        input: 'ok',
+      );
+      expect(local.shown, isEmpty);
+      expect(local.cancelled, [localNotificationId('m2')]);
+    });
+  });
+
   group('background actions', () {
     late MemoryKeyValueStore store;
     final payload = jsonEncode(chatData('m1'));

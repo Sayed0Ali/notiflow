@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:notiflow/src/config/notification_config.dart';
 import 'package:notiflow/src/display/conversation_store.dart';
 import 'package:notiflow/src/display/display_decider.dart';
+import 'package:notiflow/src/display/local_id.dart';
 import 'package:notiflow/src/display/seen_messages.dart';
 import 'package:notiflow/src/observability/notification_observer.dart';
+import 'package:notiflow/src/payload/notification_payload.dart';
 import 'package:notiflow/src/payload/payload_parser.dart';
 import 'package:notiflow/src/platform/local_notifications_gateway.dart';
 import 'package:notiflow/src/platform/messaging_gateway.dart';
@@ -85,6 +87,45 @@ class MessagePipeline {
         break;
     }
     return decision;
+  }
+
+  /// The user replied [text] from the notification of [payload]. Android
+  /// shows a spinner on the notification until the app updates it, so:
+  /// a conversation is redrawn quietly with the reply as its last line
+  /// (from `NotificationConfig.selfName`); any other notification is
+  /// removed.
+  Future<void> handleReply(
+    NotificationPayload payload,
+    String text, {
+    required bool discreet,
+    required String locale,
+  }) async {
+    final decision = _decider.decide(
+      payload,
+      inForeground: false,
+      shownBySystem: false,
+      isNew: true,
+      discreet: discreet,
+      now: _now(),
+      locale: locale,
+    );
+    final store = _conversations;
+    final conversation = payload.conversation;
+    if (decision is! ShowNotification ||
+        decision.style != KitStyle.messaging ||
+        store == null ||
+        conversation == null) {
+      await _local.cancel(localNotificationId(payload.displayKey));
+      return;
+    }
+    final lines = await store.add(
+      conversation,
+      ConversationMessage(text: text, at: _now()),
+    );
+    await _local.show(
+      decision.withConversation(lines, quiet: true),
+      payload: jsonEncode(payload.toData()),
+    );
   }
 
   Future<ShowNotification> _withConversation(ShowNotification decision) async {

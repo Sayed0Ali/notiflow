@@ -127,6 +127,8 @@ class FlnGateway implements LocalNotificationsGateway {
             PrivacyLevel.secret => NotificationVisibility.secret,
           },
           groupKey: group,
+          onlyAlertOnce: decision.quiet,
+          silent: decision.quiet,
           category: messaging ? AndroidNotificationCategory.message : null,
           styleInformation: messaging
               ? _messagingStyle(decision)
@@ -141,6 +143,7 @@ class FlnGateway implements LocalNotificationsGateway {
           threadIdentifier: group,
           categoryIdentifier: decision.category,
           sound: channel.iosSound,
+          presentSound: !decision.quiet,
           interruptionLevel: channel.timeSensitive
               ? InterruptionLevel.timeSensitive
               : decision.importance == KitImportance.low

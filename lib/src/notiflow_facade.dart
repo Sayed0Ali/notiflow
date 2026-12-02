@@ -463,6 +463,18 @@ class Notiflow {
       _observer.log(NotificationLogLevel.warning, 'tap on an unknown local');
       return;
     }
+    final input = response.input;
+    if (input != null) {
+      await _guard(
+        'reply',
+        () => _pipeline.handleReply(
+          payload,
+          input,
+          discreet: _discreet,
+          locale: _locale,
+        ),
+      );
+    }
     await _addTap(
       NotificationTap(
         payload: payload,

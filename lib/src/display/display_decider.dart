@@ -40,7 +40,12 @@ final class ShowNotification extends DisplayDecision {
     this.category,
     this.style = KitStyle.auto,
     this.conversation = const [],
+    this.quiet = false,
   });
+
+  /// Update what is on screen without sound or heads-up (e.g. after the
+  /// user replied).
+  final bool quiet;
 
   /// How it is drawn. `messaging` only when the message has a
   /// `conversation` and its text may be shown.
@@ -51,20 +56,23 @@ final class ShowNotification extends DisplayDecision {
   final List<ConversationMessage> conversation;
 
   /// This decision with the conversation's lines.
-  ShowNotification withConversation(List<ConversationMessage> lines) =>
-      ShowNotification(
-        payload: payload,
-        channel: channel,
-        localId: localId,
-        title: title,
-        body: body,
-        privacy: privacy,
-        importance: importance,
-        actions: actions,
-        category: category,
-        style: style,
-        conversation: lines,
-      );
+  ShowNotification withConversation(
+    List<ConversationMessage> lines, {
+    bool quiet = false,
+  }) => ShowNotification(
+    payload: payload,
+    channel: channel,
+    localId: localId,
+    title: title,
+    body: body,
+    privacy: privacy,
+    importance: importance,
+    actions: actions,
+    category: category,
+    style: style,
+    conversation: lines,
+    quiet: quiet,
+  );
 
   /// The message.
   final NotificationPayload payload;

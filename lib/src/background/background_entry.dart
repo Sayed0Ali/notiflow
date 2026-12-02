@@ -15,6 +15,7 @@ import 'package:notiflow/src/payload/payload_parser.dart';
 import 'package:notiflow/src/platform/firebase_messaging_gateway.dart';
 import 'package:notiflow/src/platform/fln_gateway.dart';
 import 'package:notiflow/src/platform/key_value_store.dart';
+import 'package:notiflow/src/platform/local_notifications_gateway.dart';
 import 'package:notiflow/src/platform/shared_preferences_store.dart';
 import 'package:notiflow/src/routing/notification_tap.dart';
 import 'package:notiflow/src/storage_keys.dart';
@@ -118,6 +119,41 @@ Future<void> _onBackgroundAction(
     input: input,
     resolve: _resolveHandler,
   );
+  if (input != null && payload != null) {
+    await redrawAfterReply(store, FlnGateway(), payload: payload, input: input);
+  }
+}
+
+/// After a reply from the notification, redraws its conversation (or
+/// removes it), so Android stops showing a spinner on it.
+Future<void> redrawAfterReply(
+  KeyValueStore store,
+  LocalNotificationsGateway local, {
+  required String payload,
+  required String input,
+}) async {
+  try {
+    final settings = await BackgroundSettings.read(store);
+    final json = jsonDecode(payload);
+    if (settings == null || json is! Map<String, Object?>) return;
+    final parsed = const PayloadParser().parse(json).payload;
+    if (parsed == null) return;
+    await local.initialize(config: settings.config, onResponse: (_) {});
+    await MessagePipeline(
+      decider: DisplayDecider(settings.config),
+      seen: SeenMessages(store, storageKey: StorageKeys.seen),
+      conversations: ConversationStore(store),
+      local: local,
+      observer: const SilentNotificationObserver(),
+    ).handleReply(
+      parsed,
+      input,
+      discreet: settings.discreet,
+      locale: settings.locale,
+    );
+  } on Object catch (error) {
+    debugPrint('notiflow: reply not redrawn ($error)');
+  }
 }
 
 NotiflowBackgroundHandler? _resolveHandler(int rawHandle) {
