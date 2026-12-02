@@ -3,6 +3,12 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+  errors:
+    # Flutter 3.50 moves Material to package:material_ui and deprecates
+    # flutter/material.dart. notiflow supports Flutter 3.44+, where
+    # material_ui does not exist yet, so the example keeps the old import.
+    deprecated_member_use: ignore
+    migrate_design_widgets: ignore
 include: package:very_good_analysis/analysis_options.yaml
 
 linter:

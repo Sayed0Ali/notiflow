@@ -7,4 +7,4 @@ analyzer:
     strict-raw-types: true
   exclude:
     - build/**
-    - example/build/**
+    - example/**  # analyzed on its own, with its own options

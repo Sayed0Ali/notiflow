@@ -40,8 +40,8 @@ class FirebaseMessagingGateway implements MessagingGateway {
   Future<void> register() => _messaging.register();
 
   @override
-  Future<String?> apnsToken() =>
-      _isApple ? _messaging.getAPNSToken() : Future<String?>.value('not-apple');
+  Future<String?> apnsToken() async =>
+      _isApple ? await _messaging.getAPNSToken() : 'not-apple';
 
   @override
   Future<NotificationPermission> permission() async =>
