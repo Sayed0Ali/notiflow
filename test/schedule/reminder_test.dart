@@ -4,7 +4,6 @@ import 'package:notiflow/src/display/local_id.dart';
 import 'package:notiflow/src/platform/local_notifications_gateway.dart';
 
 import '../support/fakes.dart';
-import '../support/memory_key_value_store.dart';
 
 void main() {
   // Saturday 21 Nov 2026, 10:30 local.

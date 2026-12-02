@@ -12,7 +12,6 @@ import 'package:notiflow/src/platform/messaging_gateway.dart';
 import 'package:notiflow/src/storage_keys.dart';
 
 import '../support/fakes.dart';
-import '../support/memory_key_value_store.dart';
 
 NotificationConfig chatConfig() => NotificationConfig(
   channels: const [

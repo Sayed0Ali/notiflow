@@ -5,7 +5,6 @@ import 'package:notiflow/notiflow.dart';
 import 'package:notiflow/src/registration/registration_sync.dart';
 
 import '../support/fakes.dart';
-import '../support/memory_key_value_store.dart';
 
 void main() {
   late FakeRegistrar registrar;
