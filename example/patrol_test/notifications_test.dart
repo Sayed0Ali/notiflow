@@ -38,16 +38,26 @@ Future<NotiflowTester> _start(PatrolIntegrationTester $, _Router router) async {
   );
   final plugin = FlutterLocalNotificationsPlugin();
   await plugin.cancelAll();
-  // Android 13+ asks at runtime; patrol answers the system dialog.
+  // Android 13+ asks at runtime. The notifications dialog has only
+  // "Allow" / "Don't allow" (no "While using the app", which
+  // grantPermissionWhenInUse looks for), so tap Allow by its id, which is
+  // the same in every language.
   final asking = plugin
       .resolvePlatformSpecificImplementation<
         AndroidFlutterLocalNotificationsPlugin
       >()
       ?.requestNotificationsPermission();
   if (await $.platform.mobile.isPermissionDialogVisible(
-    timeout: const Duration(seconds: 3),
+    timeout: const Duration(seconds: 5),
   )) {
-    await $.platform.mobile.grantPermissionWhenInUse();
+    await $.platform.android.tap(
+      const AndroidSelector(
+        resourceName:
+            'com.android.permissioncontroller:id/'
+            'permission_allow_button',
+      ),
+      timeout: const Duration(seconds: 10),
+    );
   }
   await asking;
   return await NotiflowTester.start(
@@ -110,12 +120,28 @@ void main() {
         body: text,
       );
     }
+    // Ask Android which notifications are active, rather than reading the
+    // shade's text (its layout differs per device and draws late on a slow
+    // emulator). Poll until the second message has been posted.
+    final android = FlutterLocalNotificationsPlugin()
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()!;
+    var ours = <ActiveNotification>[];
+    for (var i = 0; i < 30; i++) {
+      ours = [
+        for (final n in await android.getActiveNotifications())
+          if (n.groupKey == 'team') n,
+      ];
+      final latest = ours.isEmpty ? '' : '${ours.last.body}';
+      if (ours.length > 1 || latest.contains('Are you free?')) break;
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
+    expect(ours, hasLength(1), reason: 'one notification per conversation');
+    expect(ours.single.body, 'Are you free?');
+
+    // And it is really on screen.
     await $.platform.mobile.openNotifications();
-    final ours = [
-      for (final n in await $.platform.mobile.getNotifications())
-        if ('${n.title} ${n.content}'.contains(RegExp('Mona|Team'))) n,
-    ];
-    expect(ours, hasLength(1));
     await $.platform.mobile.closeNotifications();
     await tester.dispose();
   }, skip: !Platform.isAndroid);
