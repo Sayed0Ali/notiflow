@@ -15,7 +15,19 @@ dependencies:
     path: ../
 
 dev_dependencies:
+  flutter_local_notifications: ^23.0.3
+  flutter_test:
+    sdk: flutter
+  patrol: ^4.12.0
   very_good_analysis: ^11.0.0
 
 flutter:
   uses-material-design: true
+
+# On-device tests (patrol_test/), run with `patrol test`.
+patrol:
+  app_name: notiflow example
+  android:
+    package_name: com.growthsync.notiflow_example
+  ios:
+    bundle_id: com.growthsync.notiflowExample
