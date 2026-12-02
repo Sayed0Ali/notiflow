@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Sayed0Ali/notiflow/blob/main/server/node/schema/payload.v1.schema.json",
+  "title": "notiflow payload v1",
+  "description": "The FCM `data` map notiflow reads. FCM carries strings only. Unknown keys reach the app as `payload.extras`. The app's parser never throws: bad values are dropped with a warning.",
+  "type": "object",
+  "required": ["id", "type"],
+  "properties": {
+    "v": { "const": "1", "description": "Schema version. Missing is read as 1." },
+    "id": { "type": "string", "minLength": 1, "description": "Unique message id: the de-dup key. Missing falls back to the FCM messageId." },
+    "type": { "type": "string", "minLength": 1, "pattern": "^[A-Za-z0-9_-]+([.][A-Za-z0-9_-]+)*$", "description": "Dot-separated kind; picks channel, foreground policy, buttons and style (exact key or dotted prefix)." },
+    "route": { "type": "string", "description": "Deep link opened on tap. The app's router validates it." },
+    "params": { "type": "string", "contentMediaType": "application/json", "description": "JSON object of string values for the route or screen." },
+    "channel": { "type": "string", "description": "Android channel id. Default: from type, then the default channel." },
+    "priority": { "enum": ["high", "normal", "default", "low"] },
+    "privacy": { "enum": ["public", "private", "secret"], "description": "secret is never displayed by the app." },
+    "title": { "type": "string", "description": "For data-only messages the app displays (already localized)." },
+    "body": { "type": "string" },
+    "image": { "type": "string", "pattern": "^https://", "description": "Image URL, at most 1 MB." },
+    "group": { "type": "string", "description": "Android group key / iOS thread id." },
+    "collapse": { "type": "string", "description": "Replaces an earlier notification with the same key." },
+    "expiresAt": { "type": "string", "format": "date-time", "description": "ISO-8601 UTC. Expired messages are dropped." },
+    "sender": { "type": "string", "description": "Chat: author shown in a conversation notification." },
+    "conversation": { "type": "string", "description": "Chat: messages of one conversation share one notification." },
+    "conversationTitle": { "type": "string", "description": "Chat: name of a group conversation." }
+  },
+  "not": {
+    "anyOf": [
+      { "required": ["from"] },
+      { "required": ["notification"] },
+      { "required": ["message_type"] }
+    ]
+  },
+  "additionalProperties": { "type": "string" }
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Sayed0Ali/notiflow/blob/main/server/node/schema/device-registration.schema.json",
+  "title": "notiflow device registration",
+  "description": "The body of DeviceRegistration.toJson(), sent by the app's DeviceRegistrar. Upsert keyed on installationId; delete the replaced rows in the same transaction.",
+  "type": "object",
+  "required": ["installationId", "platform", "locale", "timezone", "discreet", "pushEnabled"],
+  "properties": {
+    "installationId": { "type": "string", "minLength": 1, "description": "Firebase Installation ID: the fid send target." },
+    "platform": { "enum": ["android", "ios"] },
+    "locale": { "type": "string", "minLength": 1, "description": "Language the server writes notifications in." },
+    "timezone": { "type": "string", "minLength": 1, "description": "IANA zone, e.g. Africa/Cairo." },
+    "discreet": { "type": "boolean", "description": "Private messages must get generic text." },
+    "pushEnabled": { "type": "boolean", "description": "The OS permission allows notifications." },
+    "appVersion": { "type": ["string", "null"] },
+    "replacesInstallationId": { "type": "string", "description": "Delete the row with this Installation ID (FCM gave the phone a new one)." },
+    "replacesToken": { "type": "string", "description": "Delete the row with this FCM token (the app moved off tokens)." }
+  },
+  "additionalProperties": false
+}

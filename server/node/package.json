@@ -1,0 +1,52 @@
+{
+  "name": "notiflow-server",
+  "version": "0.2.0",
+  "description": "Server side of notiflow: build FCM messages for Flutter apps (Installation IDs, privacy, per-device language), send in batches, clean up dead devices, and accept device registrations without duplicates.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./schema/*": "./schema/*"
+  },
+  "files": [
+    "dist",
+    "schema",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sayed0Ali/notiflow.git",
+    "directory": "server/node"
+  },
+  "homepage": "https://github.com/Sayed0Ali/notiflow/tree/main/server/node",
+  "keywords": [
+    "fcm",
+    "firebase",
+    "push-notifications",
+    "flutter",
+    "notiflow",
+    "installation-id"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --experimental-strip-types --no-warnings --test test/*.test.ts",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "peerDependencies": {
+    "firebase-admin": ">=14.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "firebase-admin": "^14.5.1",
+    "typescript": "^5.8.3"
+  }
+}
