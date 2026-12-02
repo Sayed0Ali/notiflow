@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:notiflow/src/config/notification_config.dart';
+import 'package:notiflow/src/display/conversation_store.dart';
 import 'package:notiflow/src/display/display_decider.dart';
 import 'package:notiflow/src/display/seen_messages.dart';
 import 'package:notiflow/src/observability/notification_observer.dart';
@@ -17,6 +19,7 @@ class MessagePipeline {
     required this._local,
     required this._observer,
     this._parser = const PayloadParser(),
+    this._conversations,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 
@@ -25,6 +28,7 @@ class MessagePipeline {
   final LocalNotificationsGateway _local;
   final NotificationObserver _observer;
   final PayloadParser _parser;
+  final ConversationStore? _conversations;
   final DateTime Function() _now;
 
   /// Handles [message] and returns what was decided.
@@ -59,7 +63,7 @@ class MessagePipeline {
     }
     _event(NotificationEventKind.received, payload.id, payload.type);
 
-    final decision = _decider.decide(
+    var decision = _decider.decide(
       payload,
       inForeground: inForeground,
       shownBySystem: message.hasNotification && !inForeground,
@@ -70,6 +74,7 @@ class MessagePipeline {
     );
     switch (decision) {
       case ShowNotification():
+        decision = await _withConversation(decision);
         await _local.show(decision, payload: jsonEncode(payload.toData()));
         _event(NotificationEventKind.displayed, payload.id, payload.type);
       case LeftToSystem():
@@ -80,6 +85,25 @@ class MessagePipeline {
         break;
     }
     return decision;
+  }
+
+  Future<ShowNotification> _withConversation(ShowNotification decision) async {
+    final store = _conversations;
+    final conversation = decision.payload.conversation;
+    if (decision.style != KitStyle.messaging ||
+        store == null ||
+        conversation == null) {
+      return decision;
+    }
+    final lines = await store.add(
+      conversation,
+      ConversationMessage(
+        text: decision.body,
+        at: _now(),
+        sender: decision.payload.sender,
+      ),
+    );
+    return decision.withConversation(lines);
   }
 
   void _event(

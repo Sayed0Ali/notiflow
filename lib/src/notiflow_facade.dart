@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:notiflow/src/background/background_entry.dart';
 import 'package:notiflow/src/config/foreground_policy.dart';
 import 'package:notiflow/src/config/notification_config.dart';
+import 'package:notiflow/src/display/conversation_store.dart';
 import 'package:notiflow/src/display/display_decider.dart';
 import 'package:notiflow/src/display/message_pipeline.dart';
 import 'package:notiflow/src/display/seen_messages.dart';
@@ -58,9 +59,13 @@ class Notiflow {
   final _permissionController =
       StreamController<NotificationPermission>.broadcast();
   final _foregroundController = StreamController<ForegroundMessage>.broadcast();
-  // Single subscription: actions stored while the app was closed wait
-  // here until the app listens.
-  final _actionsController = StreamController<NotificationTap>();
+  // Broadcast, so listening twice is safe. Actions that arrive while
+  // nobody listens (stored while the app was closed) wait in
+  // `_pendingActions` and go to the first listener.
+  late final _actionsController = StreamController<NotificationTap>.broadcast(
+    onListen: _flushActions,
+  );
+  final _pendingActions = <NotificationTap>[];
   final _subscriptions = <StreamSubscription<Object?>>[];
   final PayloadParser _parser = const PayloadParser();
 
@@ -100,7 +105,8 @@ class Notiflow {
   Stream<ForegroundMessage> get foregroundMessages =>
       _foregroundController.stream;
 
-  /// Buttons tapped without opening the app. Listen once.
+  /// Buttons tapped without opening the app. Actions that arrived before
+  /// anyone listened go to the first listener.
   Stream<NotificationTap> get backgroundActions => _actionsController.stream;
 
   /// Local reminders.
@@ -124,6 +130,12 @@ class Notiflow {
   /// earlier release stored, and the backend gets it once as
   /// `replacesToken`, so it can delete the token row and the phone isn't
   /// notified twice. See `doc/migrating-from-tokens.md`.
+  ///
+  /// [backgroundHandler] runs buttons tapped without opening the app
+  /// (a reply, "Mark done") right away, in a background isolate. It must
+  /// be a top-level or static function marked
+  /// `@pragma('vm:entry-point')`. Without it, those actions wait for
+  /// the app on [backgroundActions].
   Future<void> init({
     required NotificationConfig config,
     required NotificationRouter router,
@@ -134,6 +146,7 @@ class Notiflow {
     String? appVersion,
     String? legacyToken,
     bool preferExactReminders = false,
+    NotiflowBackgroundHandler? backgroundHandler,
     @visibleForTesting MessagingGateway? messaging,
     @visibleForTesting LocalNotificationsGateway? local,
     @visibleForTesting KeyValueStore? store,
@@ -186,6 +199,14 @@ class Notiflow {
 
     await _guard('time zone', () async {
       _timezone = await _timeZones.useDeviceZone();
+    });
+    await _guard('background handler', () async {
+      if (!await saveBackgroundHandler(_store, backgroundHandler)) {
+        _observer.log(
+          NotificationLogLevel.error,
+          'backgroundHandler must be a top-level or static function',
+        );
+      }
     });
     await _saveBackgroundSettings();
     await _guard('local notifications', () async {
@@ -319,6 +340,14 @@ class Notiflow {
     await _guard('unsubscribe $topic', () => _messaging.unsubscribe(topic));
   }
 
+  /// The user read [conversation] (e.g. opened its chat screen): removes
+  /// its notification and forgets the lines kept for it.
+  Future<void> clearConversation(String conversation) async {
+    _ensureInit();
+    await ConversationStore(_store).clear(conversation);
+    await _guard('clear ', () => _local.cancelConversation(conversation));
+  }
+
   /// Retries a device sync that failed (call it when back online).
   Future<void> retryPendingSync() {
     _ensureInit();
@@ -339,6 +368,7 @@ class Notiflow {
   MessagePipeline _newPipeline() => MessagePipeline(
     decider: DisplayDecider(_config),
     seen: SeenMessages(_store, storageKey: StorageKeys.seen),
+    conversations: ConversationStore(_store),
     local: _local,
     observer: _observer,
     now: _now,
@@ -438,11 +468,17 @@ class Notiflow {
         payload: payload,
         source: launch ? TapSource.localLaunch : TapSource.local,
         actionId: response.actionId,
+        input: response.input,
       ),
     );
   }
 
-  Future<void> _addTap(NotificationTap tap) {
+  Future<void> _addTap(NotificationTap tap) async {
+    final conversation = tap.payload.conversation;
+    if (conversation != null && tap.input == null) {
+      // Opening a conversation reads it: start its notification afresh.
+      await ConversationStore(_store).clear(conversation);
+    }
     _observer.onEvent(
       NotificationEvent(
         tap.actionId == null
@@ -453,7 +489,7 @@ class Notiflow {
         actionId: tap.actionId,
       ),
     );
-    return _taps.add(tap);
+    await _taps.add(tap);
   }
 
   Future<void> _deliver(NotificationTap tap) =>
@@ -472,6 +508,7 @@ class Notiflow {
         payload: payload,
         source: TapSource.backgroundAction,
         actionId: json['actionId'] as String?,
+        input: json['input'] as String?,
       );
       _observer.onEvent(
         NotificationEvent(
@@ -481,8 +518,22 @@ class Notiflow {
           actionId: tap.actionId,
         ),
       );
-      _actionsController.add(tap);
+      _emitAction(tap);
     }
+  }
+
+  void _emitAction(NotificationTap tap) {
+    if (_actionsController.hasListener) {
+      _actionsController.add(tap);
+    } else {
+      _pendingActions.add(tap);
+    }
+  }
+
+  void _flushActions() {
+    final pending = List.of(_pendingActions);
+    _pendingActions.clear();
+    pending.forEach(_actionsController.add);
   }
 
   NotificationPayload? _decodeLocal(String? text) {

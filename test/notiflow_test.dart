@@ -244,6 +244,35 @@ void main() {
     expect(await store.getStringList(StorageKeys.backgroundActions), isNull);
   });
 
+  test('opening or clearing a conversation forgets its lines', () async {
+    await init();
+    Future<void> keepLine() => store.setStringList('notiflow.conv.c1', ['x']);
+
+    await keepLine();
+    messaging.openedController.add(
+      const KitRemoteMessage(
+        data: {'id': 'm1', 'type': 'chat', 'conversation': 'c1'},
+      ),
+    );
+    await pumpEventQueue();
+    expect(await store.getStringList('notiflow.conv.c1'), isNull);
+
+    await keepLine();
+    await kit.clearConversation('c1');
+    expect(await store.getStringList('notiflow.conv.c1'), isNull);
+    expect(local.cancelledConversations, ['c1']);
+  });
+
+  test('backgroundActions can be listened to more than once', () async {
+    await init();
+    final first = kit.backgroundActions.listen((_) {});
+    await first.cancel();
+    final second = kit.backgroundActions.listen((_) {});
+    final third = kit.backgroundActions.listen((_) {});
+    await second.cancel();
+    await third.cancel();
+  });
+
   test('reminders use generic text in discreet mode', () async {
     await init();
     await kit.reminders.schedule(

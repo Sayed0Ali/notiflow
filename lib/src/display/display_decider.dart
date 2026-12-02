@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 import 'package:notiflow/src/config/foreground_policy.dart';
 import 'package:notiflow/src/config/notification_config.dart';
+import 'package:notiflow/src/display/conversation_store.dart';
 import 'package:notiflow/src/display/local_id.dart';
 import 'package:notiflow/src/payload/notification_payload.dart';
 
@@ -37,7 +38,33 @@ final class ShowNotification extends DisplayDecision {
     required this.importance,
     required this.actions,
     this.category,
+    this.style = KitStyle.auto,
+    this.conversation = const [],
   });
+
+  /// How it is drawn. `messaging` only when the message has a
+  /// `conversation` and its text may be shown.
+  final KitStyle style;
+
+  /// For `messaging`: the conversation's latest lines, oldest first,
+  /// this message last. Filled in by the pipeline.
+  final List<ConversationMessage> conversation;
+
+  /// This decision with the conversation's lines.
+  ShowNotification withConversation(List<ConversationMessage> lines) =>
+      ShowNotification(
+        payload: payload,
+        channel: channel,
+        localId: localId,
+        title: title,
+        body: body,
+        privacy: privacy,
+        importance: importance,
+        actions: actions,
+        category: category,
+        style: style,
+        conversation: lines,
+      );
 
   /// The message.
   final NotificationPayload payload;
@@ -146,10 +173,23 @@ class DisplayDecider {
 
     final channel = config.channelFor(payload);
     final generic = discreet && privacy == PrivacyLevel.private;
+    // A chat shows names and text, so discreet mode falls back to a
+    // plain notification with the generic text.
+    final conversation = payload.conversation;
+    final style =
+        !generic &&
+            conversation != null &&
+            config.styleFor(payload.type) == KitStyle.messaging
+        ? KitStyle.messaging
+        : KitStyle.auto;
     return ShowNotification(
       payload: payload,
       channel: channel,
-      localId: localNotificationId(payload.displayKey),
+      style: style,
+      // One notification per conversation, redrawn with each message.
+      localId: localNotificationId(
+        style == KitStyle.messaging ? 'conv:$conversation' : payload.displayKey,
+      ),
       title: generic ? config.privacy.titleFor(locale) : payload.title ?? '',
       body: generic ? config.privacy.bodyFor(locale) : payload.body ?? '',
       privacy: privacy,

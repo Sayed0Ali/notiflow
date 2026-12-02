@@ -4,6 +4,7 @@
 /// everything under `src/` may change between versions.
 library;
 
+export 'src/background/background_entry.dart' show NotiflowBackgroundHandler;
 export 'src/config/foreground_policy.dart';
 export 'src/config/notification_config.dart';
 export 'src/display/display_decider.dart' show DropReason;

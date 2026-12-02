@@ -123,6 +123,12 @@ class FakeLocal implements LocalNotificationsGateway {
   @override
   Future<void> cancel(int id) async => cancelled.add(id);
 
+  final cancelledConversations = <String>[];
+
+  @override
+  Future<void> cancelConversation(String conversation) async =>
+      cancelledConversations.add(conversation);
+
   @override
   Future<void> openSettings() async => settingsOpened++;
 }

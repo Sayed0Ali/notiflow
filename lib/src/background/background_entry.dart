@@ -1,18 +1,22 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ui' show DartPluginRegistrant;
+import 'dart:ui' show CallbackHandle, DartPluginRegistrant, PluginUtilities;
 
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:notiflow/src/config/notification_config.dart';
+import 'package:notiflow/src/display/conversation_store.dart';
 import 'package:notiflow/src/display/display_decider.dart';
 import 'package:notiflow/src/display/message_pipeline.dart';
 import 'package:notiflow/src/display/seen_messages.dart';
 import 'package:notiflow/src/observability/notification_observer.dart';
+import 'package:notiflow/src/payload/payload_parser.dart';
 import 'package:notiflow/src/platform/firebase_messaging_gateway.dart';
 import 'package:notiflow/src/platform/fln_gateway.dart';
 import 'package:notiflow/src/platform/key_value_store.dart';
 import 'package:notiflow/src/platform/shared_preferences_store.dart';
+import 'package:notiflow/src/routing/notification_tap.dart';
 import 'package:notiflow/src/storage_keys.dart';
 
 /// What the background isolate needs, saved by `Notiflow.init`.
@@ -74,6 +78,7 @@ Future<void> notiflowBackgroundMessage(RemoteMessage message) async {
     seen: SeenMessages(store, storageKey: StorageKeys.seen),
     local: local,
     observer: const SilentNotificationObserver(),
+    conversations: ConversationStore(store),
   ).handle(
     FirebaseMessagingGateway.toKitMessage(message),
     inForeground: false,
@@ -82,17 +87,111 @@ Future<void> notiflowBackgroundMessage(RemoteMessage message) async {
   );
 }
 
-/// A button tapped without opening the app. It is stored, and the app
-/// receives it on `Notiflow.backgroundActions` when it next runs.
+/// Handles a button tapped without opening the app (a reply, "Mark
+/// done"), in a background isolate. Pass a top-level or static function
+/// marked `@pragma('vm:entry-point')` to `Notiflow.init`. If it throws,
+/// the action is kept for `Notiflow.backgroundActions` instead.
+typedef NotiflowBackgroundHandler = Future<void> Function(NotificationTap tap);
+
+/// A button tapped without opening the app. The app's
+/// `backgroundHandler` runs it now; without one (or if it throws) it is
+/// stored, and the app receives it on `Notiflow.backgroundActions` when
+/// it next runs.
 @pragma('vm:entry-point')
 void notiflowBackgroundResponse(NotificationResponse response) {
-  unawaited(_recordAction(response.payload, response.actionId));
+  unawaited(
+    _onBackgroundAction(response.payload, response.actionId, response.input),
+  );
 }
 
-Future<void> _recordAction(String? payload, String? actionId) async {
+Future<void> _onBackgroundAction(
+  String? payload,
+  String? actionId,
+  String? input,
+) async {
   DartPluginRegistrant.ensureInitialized();
   final store = await SharedPreferencesStore.open();
-  await recordBackgroundAction(store, payload: payload, actionId: actionId);
+  await handleBackgroundAction(
+    store,
+    payload: payload,
+    actionId: actionId,
+    input: input,
+    resolve: _resolveHandler,
+  );
+}
+
+NotiflowBackgroundHandler? _resolveHandler(int rawHandle) {
+  final callback = PluginUtilities.getCallbackFromHandle(
+    CallbackHandle.fromRawHandle(rawHandle),
+  );
+  return callback is NotiflowBackgroundHandler ? callback : null;
+}
+
+/// Saves [handler] for the background isolate, or forgets it when null.
+/// Returns false when [handler] isn't a top-level or static function.
+Future<bool> saveBackgroundHandler(
+  KeyValueStore store,
+  NotiflowBackgroundHandler? handler,
+) async {
+  if (handler == null) {
+    await store.remove(StorageKeys.backgroundHandler);
+    return true;
+  }
+  final handle = PluginUtilities.getCallbackHandle(handler);
+  if (handle == null) return false;
+  await store.setString(
+    StorageKeys.backgroundHandler,
+    '${handle.toRawHandle()}',
+  );
+  return true;
+}
+
+/// Runs the saved handler for an action, else stores the action.
+Future<void> handleBackgroundAction(
+  KeyValueStore store, {
+  required String? payload,
+  required String? actionId,
+  required String? input,
+  required NotiflowBackgroundHandler? Function(int rawHandle) resolve,
+}) async {
+  await store.reload();
+  final raw = int.tryParse(
+    await store.getString(StorageKeys.backgroundHandler) ?? '',
+  );
+  final handler = raw == null ? null : resolve(raw);
+  final tap = handler == null ? null : _tapFrom(payload, actionId, input);
+  if (handler != null && tap != null) {
+    try {
+      await handler(tap);
+      return;
+    } on Object catch (error) {
+      debugPrint('notiflow: background handler failed ($error)');
+    }
+  }
+  await recordBackgroundAction(
+    store,
+    payload: payload,
+    actionId: actionId,
+    input: input,
+  );
+}
+
+NotificationTap? _tapFrom(String? payload, String? actionId, String? input) {
+  if (payload == null) return null;
+  try {
+    final json = jsonDecode(payload);
+    if (json is! Map<String, Object?>) return null;
+    final parsed = const PayloadParser().parse(json).payload;
+    if (parsed == null) return null;
+    return NotificationTap(
+      payload: parsed,
+      source: TapSource.backgroundAction,
+      actionId: actionId,
+      input: input,
+    );
+  } on FormatException {
+    return null;
+  }
 }
 
 /// Appends an action to the stored list (at most 20 are kept).
@@ -100,12 +199,13 @@ Future<void> recordBackgroundAction(
   KeyValueStore store, {
   required String? payload,
   required String? actionId,
+  String? input,
 }) async {
   await store.reload();
   final list = await store.getStringList(StorageKeys.backgroundActions);
   final next = [
     ...?list,
-    jsonEncode({'payload': payload, 'actionId': actionId}),
+    jsonEncode({'payload': payload, 'actionId': actionId, 'input': ?input}),
   ];
   await store.setStringList(
     StorageKeys.backgroundActions,

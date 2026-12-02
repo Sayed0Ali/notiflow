@@ -6,13 +6,16 @@ import 'package:notiflow/src/display/display_decider.dart';
 @immutable
 class LocalResponse {
   /// Creates a response.
-  const LocalResponse({required this.payload, this.actionId});
+  const LocalResponse({required this.payload, this.actionId, this.input});
 
   /// The JSON payload stored with the notification.
   final String? payload;
 
   /// The button tapped, or null for the notification itself.
   final String? actionId;
+
+  /// Text the user typed into a reply button, if any.
+  final String? input;
 }
 
 /// How exact a scheduled notification will be.
@@ -73,6 +76,9 @@ abstract interface class LocalNotificationsGateway {
 
   /// Cancels notification [id].
   Future<void> cancel(int id);
+
+  /// Cancels the notification of [conversation], if one is shown.
+  Future<void> cancelConversation(String conversation);
 
   /// Opens the system notification settings for the app.
   Future<void> openSettings();

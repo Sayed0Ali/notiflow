@@ -17,4 +17,7 @@ abstract final class StorageKeys {
 
   /// Buttons tapped without opening the app, waiting for the app.
   static const String backgroundActions = 'notiflow.bg_actions';
+
+  /// Raw callback handle of the app's background action handler.
+  static const String backgroundHandler = 'notiflow.bg_handler';
 }

@@ -27,6 +27,7 @@ class NotificationTap {
     required this.payload,
     required this.source,
     this.actionId,
+    this.input,
   });
 
   /// The message.
@@ -37,6 +38,9 @@ class NotificationTap {
 
   /// The button tapped, or null for the notification itself.
   final String? actionId;
+
+  /// Text typed into a reply button (`KitAction.reply`), if any.
+  final String? input;
 
   /// Push taps can be reported twice by the platform (a repeated
   /// `getInitialMessage`, a hot restart); they are routed once per

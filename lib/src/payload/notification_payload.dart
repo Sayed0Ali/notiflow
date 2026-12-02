@@ -48,6 +48,9 @@ class NotificationPayload {
     this.group,
     this.collapseKey,
     this.expiresAt,
+    this.sender,
+    this.conversation,
+    this.conversationTitle,
     this.extras = const {},
   });
 
@@ -93,6 +96,17 @@ class NotificationPayload {
   /// After this moment the message is dropped (`expiresAt`, UTC).
   final DateTime? expiresAt;
 
+  /// Who sent a chat message (`sender`): shown as the author in a
+  /// conversation-style notification.
+  final String? sender;
+
+  /// The chat this message belongs to (`conversation`). Messages of one
+  /// conversation share one notification.
+  final String? conversation;
+
+  /// Name of a group chat (`conversationTitle`).
+  final String? conversationTitle;
+
   /// Keys the schema doesn't know, kept as sent.
   final Map<String, String> extras;
 
@@ -128,5 +142,8 @@ class NotificationPayload {
     'group': ?group,
     'collapse': ?collapseKey,
     'expiresAt': ?expiresAt?.toUtc().toIso8601String(),
+    'sender': ?sender,
+    'conversation': ?conversation,
+    'conversationTitle': ?conversationTitle,
   };
 }

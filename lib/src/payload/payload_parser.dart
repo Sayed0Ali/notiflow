@@ -46,6 +46,9 @@ class PayloadParser {
     'group',
     'collapse',
     'expiresAt',
+    'sender',
+    'conversation',
+    'conversationTitle',
   };
 
   /// Parses [data]. The other values come from outside `data`: the
@@ -111,6 +114,9 @@ class PayloadParser {
       group: _text(data['group']),
       collapseKey: _text(data['collapse']),
       expiresAt: _expiresAt(_text(data['expiresAt']), warnings),
+      sender: _text(data['sender']),
+      conversation: _text(data['conversation']),
+      conversationTitle: _text(data['conversationTitle']),
       extras: Map.unmodifiable(extras),
     );
   }
