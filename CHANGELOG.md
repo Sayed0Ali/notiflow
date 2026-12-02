@@ -15,7 +15,7 @@ notiflow now covers the app, the server and the tests.
   taps, replies and registration without Firebase or a device.
 - **`dart run notiflow:doctor`:** 21 checks of the Android and iOS setup, each
   with the fix.
-- **`notiflow-server`** (npm, Node): `buildMessage`, `sendToDevices` and
+- **`notiflow-server`** (Node, in `server/node`): `buildMessage`, `sendToDevices` and
   `planRegistration`, plus JSON Schemas for the payload and the
   registration body.
 - On-device tests with patrol on an Android emulator in CI.

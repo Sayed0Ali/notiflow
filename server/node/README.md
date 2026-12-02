@@ -5,9 +5,18 @@ Flutter notifications package. It builds FCM messages the app understands,
 sends them in batches, tells you which devices are dead, and accepts
 device registrations without leaving duplicate rows.
 
+It isn't on npm yet. Until it is, build it from this repository and install
+it from the folder:
+
 ```sh
-npm install notiflow-server firebase-admin
+git clone https://github.com/Sayed0Ali/notiflow.git
+cd notiflow/server/node && npm install && npm run build
+# then, in your backend:
+npm install /path/to/notiflow/server/node firebase-admin
 ```
+
+The code has no dependencies besides firebase-admin, so you can also copy
+`src/` into your project.
 
 Requires firebase-admin ≥ 14.1 (`fid` targets) and Node 20+.
 

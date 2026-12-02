@@ -665,7 +665,7 @@ in CI.
 
 ## Server package
 
-[`notiflow-server`](../server/node/) (npm) is the backend half for Node:
+[`notiflow-server`](../server/node/) is the backend half for Node:
 `buildMessage`, `sendToDevices` (batches, dead-device cleanup) and
 `planRegistration` (no duplicate rows). See its README.
 
