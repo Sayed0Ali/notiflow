@@ -17,7 +17,7 @@ void main() {
   late RecordingRouter router;
   late FakeRegistrar registrar;
   late RecordingObserver observer;
-  late NotificationKit kit;
+  late Notiflow kit;
 
   Future<void> init() => kit.init(
     config: testConfig(),
@@ -42,7 +42,7 @@ void main() {
     router = RecordingRouter();
     registrar = FakeRegistrar();
     observer = RecordingObserver();
-    kit = NotificationKit.forTesting();
+    kit = Notiflow.forTesting();
   });
 
   tearDown(() => kit.dispose());
@@ -160,6 +160,28 @@ void main() {
     await kit.updateDevice(locale: 'en', discreet: false);
     expect(registrar.registered.last.locale, 'en');
     expect(registrar.registered.last.discreet, isFalse);
+  });
+
+  test('init(legacyToken:) reaches the backend as replacesToken', () async {
+    messaging.status = NotificationPermission.granted;
+    await kit.init(
+      config: testConfig(),
+      router: router,
+      registrar: registrar,
+      legacyToken: 'old-token',
+      messaging: messaging,
+      local: local,
+      store: store,
+      timeZones: FakeTimeZones(),
+      platform: DevicePlatform.android,
+      sleep: (_) async {},
+      listenToLifecycle: false,
+    );
+    messaging.registeredController.add('fid-1');
+    await pumpEventQueue();
+    await kit.attachUser('u1');
+    expect(registrar.registered.single.installationId, 'fid-1');
+    expect(registrar.registered.single.replacesToken, 'old-token');
   });
 
   test('an already granted permission registers at init', () async {

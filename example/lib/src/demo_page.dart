@@ -14,7 +14,7 @@ class DemoPage extends StatefulWidget {
 }
 
 class _DemoPageState extends State<DemoPage> {
-  final NotificationKit _kit = NotificationKit.instance;
+  final Notiflow _kit = Notiflow.instance;
   final _topic = TextEditingController(text: 'news');
   final _subscriptions = <StreamSubscription<Object?>>[];
   NotificationPermission _permission = NotificationPermission.notDetermined;

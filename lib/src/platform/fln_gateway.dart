@@ -64,8 +64,7 @@ class FlnGateway implements LocalNotificationsGateway {
       onDidReceiveNotificationResponse: (response) => onResponse(
         LocalResponse(payload: response.payload, actionId: response.actionId),
       ),
-      onDidReceiveBackgroundNotificationResponse:
-          notificationKitBackgroundResponse,
+      onDidReceiveBackgroundNotificationResponse: notiflowBackgroundResponse,
     );
   }
 

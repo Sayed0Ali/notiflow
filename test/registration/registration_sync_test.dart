@@ -137,6 +137,87 @@ void main() {
     },
   );
 
+  group('replacing old rows', () {
+    test('a new installation id names the one it replaces, once', () async {
+      final sync = newSync();
+      await sync.setInstallationId('fid-1');
+      await sync.attachUser('u1');
+      expect(registrar.registered.single.replacesInstallationId, isNull);
+
+      await sync.setInstallationId('fid-2');
+      final moved = registrar.registered.last;
+      expect(moved.installationId, 'fid-2');
+      expect(moved.replacesInstallationId, 'fid-1');
+      expect(moved.toJson()['replacesInstallationId'], 'fid-1');
+
+      now = now.add(const Duration(days: 8));
+      await sync.sync();
+      expect(registrar.registered.last.replacesInstallationId, isNull);
+      expect(registrar.registered, hasLength(3));
+    });
+
+    test('the replaced id is kept until the backend accepts', () async {
+      final sync = newSync();
+      await sync.setInstallationId('fid-1');
+      await sync.attachUser('u1');
+      registrar.results.addAll(List.filled(8, const RegistrarRetryLater()));
+      await sync.setInstallationId('fid-2');
+
+      final restarted = newSync();
+      await restarted.setInstallationId('fid-2');
+      await restarted.attachUser('u1');
+      expect(registrar.registered.last.replacesInstallationId, 'fid-1');
+    });
+
+    test('a legacy token is sent until accepted, then never again', () async {
+      registrar.results.add(const RegistrarRetryLater());
+      final sync = newSync()..setLegacyToken('old-token');
+      await sync.setInstallationId('fid-1');
+      await sync.attachUser('u1');
+      expect(registrar.registered.map((r) => r.replacesToken), [
+        'old-token',
+        'old-token',
+      ]);
+      expect(registrar.registered.last.toJson()['replacesToken'], 'old-token');
+
+      // The app keeps passing the stored token on every launch.
+      final restarted = newSync()..setLegacyToken('old-token');
+      await restarted.setInstallationId('fid-1');
+      await restarted.attachUser('u1');
+      expect(registrar.registered, hasLength(2));
+    });
+
+    test('a legacy token alone triggers a sync of an up-to-date row', () async {
+      final sync = newSync();
+      await sync.setInstallationId('fid-1');
+      await sync.attachUser('u1');
+
+      final upgraded = newSync()..setLegacyToken('old-token');
+      await upgraded.setInstallationId('fid-1');
+      await upgraded.attachUser('u1');
+      expect(registrar.registered, hasLength(2));
+      expect(registrar.registered.last.replacesToken, 'old-token');
+    });
+
+    test('nothing to replace keeps the JSON shape unchanged', () {
+      const registration = DeviceRegistration(
+        installationId: 'fid-1',
+        platform: DevicePlatform.ios,
+        locale: 'en',
+        timezone: 'UTC',
+        discreet: true,
+        pushEnabled: true,
+      );
+      expect(registration.toJson().keys, isNot(contains('replacesToken')));
+      final replacing = registration.replacing(
+        installationId: 'fid-0',
+        token: 'tok',
+      );
+      expect(DeviceRegistration.fromJson(replacing.toJson()), replacing);
+      expect(replacing.withoutReplacements, registration);
+    });
+  });
+
   test('a registrar that throws is treated as retry later', () async {
     final sync = RegistrationSync(
       store: MemoryKeyValueStore(storage),

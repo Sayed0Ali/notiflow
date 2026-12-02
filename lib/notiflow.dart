@@ -1,13 +1,13 @@
 /// App-agnostic push and local notifications for Flutter.
 ///
-/// Start with `NotificationKit.instance`. Only this file is public API;
+/// Start with `Notiflow.instance`. Only this file is public API;
 /// everything under `src/` may change between versions.
 library;
 
 export 'src/config/foreground_policy.dart';
 export 'src/config/notification_config.dart';
 export 'src/display/display_decider.dart' show DropReason;
-export 'src/notification_kit.dart';
+export 'src/notiflow_facade.dart';
 export 'src/observability/notification_observer.dart';
 export 'src/payload/notification_payload.dart';
 export 'src/payload/payload_parser.dart';

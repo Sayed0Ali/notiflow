@@ -82,7 +82,7 @@ class KitAction {
   final String title;
 
   /// Whether tapping opens the app (routed like a tap) or is handled in
-  /// the background (reported on `NotificationKit.backgroundActions`).
+  /// the background (reported on `Notiflow.backgroundActions`).
   final bool opensApp;
 
   /// Shown as destructive on iOS.

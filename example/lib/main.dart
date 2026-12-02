@@ -16,7 +16,7 @@ Future<void> main() async {
   try {
     await Firebase.initializeApp();
     // 2. Then the kit, before runApp, so a cold-start tap is caught.
-    await NotificationKit.instance.init(
+    await Notiflow.instance.init(
       config: buildConfig(),
       router: DemoRouter(navigatorKey),
       registrar: LoggingRegistrar(),
@@ -24,7 +24,7 @@ Future<void> main() async {
       appVersion: '0.1.0',
     );
     // A signed-in user; the registrar logs what a backend would get.
-    unawaited(NotificationKit.instance.attachUser('demo-user'));
+    unawaited(Notiflow.instance.attachUser('demo-user'));
   } on Object catch (error) {
     setupError = '$error';
   }

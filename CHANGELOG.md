@@ -1,9 +1,13 @@
 # Changelog
 
 ## 0.1.0
-First release. The package was renamed from `notification_kit` to `notiflow`.
+First release.
 
-- `NotificationKit` facade: `init` before `runApp`, permission flow with
+- Migration from FCM tokens: `init(legacyToken:)` and
+  `DeviceRegistration.replacesToken` / `replacesInstallationId`, so the
+  backend can replace old rows in one upsert and a phone isn't notified
+  twice. Guide: `doc/migrating-from-tokens.md`.
+- `Notiflow` facade: `init` before `runApp`, permission flow with
   `permanentlyDenied` and `openSystemSettings`, topics, `updateDevice`,
   `updateConfig`.
 - Registration by Firebase Installation ID (`register()` / `onRegistered`),

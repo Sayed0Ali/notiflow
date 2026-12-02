@@ -9,7 +9,7 @@
 - وضع الخصوصية (Discreet).
 - تذكيرات محلية.
 
-التفاصيل كلها بالإنجليزي في [README.md](../README.md).
+التفاصيل كلها بالإنجليزي في [الدليل الكامل](guide.md).
 
 ## 1. التثبيت
 
@@ -48,7 +48,7 @@ Project settings ← Cloud Messaging.
 - الـ receivers بتوع flutter_local_notifications التلاتة.
 - أيقونة `ic_stat_notify`: بيضاء على خلفية شفافة، ومعاها `keep.xml`.
 
-النسخ الكامل للملفات موجود في README.md، قسم Android setup.
+النسخ الكامل للملفات موجود في [الدليل الكامل](guide.md#android-setup).
 
 ## 4. iOS (محتاج Mac)
 
@@ -67,7 +67,7 @@ Project settings ← Cloud Messaging.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();          // الأول
-  await NotificationKit.instance.init(     // قبل runApp
+  await Notiflow.instance.init(     // قبل runApp
     config: myConfig,
     router: MyRouter(),          // بيفتح الشاشة لما المستخدم يدوس على إشعار
     registrar: MyRegistrar(),    // بيكلم الباك إند (اختياري)
@@ -81,14 +81,14 @@ Future<void> main() async {
 ## 6. الربط مع تطبيقك
 
 ```dart
-final kit = NotificationKit.instance;
-await kit.setRoutingReady(ready: true);   // بعد الـ splash والجلسة والقفل
-await kit.attachUser(userId);             // بعد تسجيل الدخول
-await kit.detachUser();                   // بعد الخروج أو كزائر
-await kit.updateDevice(locale: 'en');     // لما اللغة تتغير
-await kit.updateDevice(discreet: true);   // وضع الخصوصية
-await kit.subscribe('lang_ar');           // topic
-await kit.requestPermission();            // في لحظة مناسبة، مش أول ما التطبيق يفتح
+final notiflow = Notiflow.instance;
+await notiflow.setRoutingReady(ready: true);   // بعد الـ splash والجلسة والقفل
+await notiflow.attachUser(userId);             // بعد تسجيل الدخول
+await notiflow.detachUser();                   // بعد الخروج أو كزائر
+await notiflow.updateDevice(locale: 'en');     // لما اللغة تتغير
+await notiflow.updateDevice(discreet: true);   // وضع الخصوصية
+await notiflow.subscribe('lang_ar');           // topic
+await notiflow.requestPermission();            // في لحظة مناسبة، مش أول ما التطبيق يفتح
 ```
 
 ## 7. شكل الرسالة (payload v1)
@@ -107,11 +107,20 @@ await kit.requestPermission();            // في لحظة مناسبة، مش �
 
 ## 8. الإشعار مش بيظهر؟
 
-راجع قسم Troubleshooting في README.md بالترتيب. أهم النقط:
+راجع قسم [Troubleshooting](guide.md#troubleshooting) بالترتيب. أهم النقط:
 
 - الصلاحية.
 - الـ Installation ID اتسجّل؟
 - السيرفر بيبعت بـ `fid` من firebase-admin 14.1 أو أحدث؟
+- السيرفر بيمسح الأجهزة الميتة على كود
+  `messaging/installation-id-not-registered`؟ الكود القديم
+  `registration-token-not-registered` مش بيرجع مع `fid`.
+
+## 9. جاي من FCM tokens؟
+
+`getToken` و`onTokenRefresh` بقوا deprecated في firebase_messaging 17.
+دليل النقل خطوة بخطوة (السيرفر الأول، وإزاي تمنع الإشعار المكرر، و
+`init(legacyToken:)`): [migrating-from-tokens.md](migrating-from-tokens.md).
 - سياسة الـ foreground للنوع ده.
 - `expiresAt` و`privacy: secret`.
 - الأيقونة.

@@ -34,6 +34,9 @@ class RegistrationSync {
   /// Where an unregister that hasn't reached the backend is kept.
   static const String pendingUnregisterKey = 'notiflow.pending_unregister';
 
+  /// The legacy FCM token the backend already accepted as replaced.
+  static const String legacyTokenSentKey = 'notiflow.legacy_token_sent';
+
   /// The device's platform.
   final DevicePlatform platform;
 
@@ -58,6 +61,7 @@ class RegistrationSync {
   String? _appVersion;
   bool _discreet = true;
   bool _pushEnabled = false;
+  String? _legacyToken;
 
   Future<void>? _running;
   bool _again = false;
@@ -81,6 +85,13 @@ class RegistrationSync {
       pushEnabled: _pushEnabled,
       appVersion: _appVersion,
     );
+  }
+
+  /// The FCM token an earlier, token-based release of the app stored.
+  /// It is sent as `replacesToken` with the next registration, until the
+  /// backend accepts it once. Takes effect on the next sync.
+  void setLegacyToken(String? token) {
+    _legacyToken = (token == null || token.isEmpty) ? null : token;
   }
 
   /// FCM delivered (possibly a new) installation id.
@@ -177,15 +188,27 @@ class RegistrationSync {
 
     if (desired == null) return;
     final synced = await _readSynced();
+    final legacyToken = await _unsentLegacyToken();
     final upToDate =
         synced != null &&
         synced.userId == _userId &&
         synced.registration == desired &&
+        legacyToken == null &&
         _now().difference(synced.syncedAt) < refreshAfter;
     if (upToDate) return;
 
-    final result = await _withRetry(() => registrar.register(desired));
+    // A new installation id replaces the row of the one last accepted,
+    // so the backend never holds two rows for one phone.
+    final previousId = synced?.registration.installationId;
+    final request = desired.replacing(
+      installationId: previousId == desired.installationId ? null : previousId,
+      token: legacyToken,
+    );
+    final result = await _withRetry(() => registrar.register(request));
     if (result is RegistrarOk) {
+      if (legacyToken != null) {
+        await _store.setString(legacyTokenSentKey, legacyToken);
+      }
       await _store.setString(
         syncedKey,
         jsonEncode({
@@ -231,6 +254,13 @@ class RegistrationSync {
           await _sleep(after ?? retry.delayAfter(attempt, _random));
       }
     }
+  }
+
+  Future<String?> _unsentLegacyToken() async {
+    final token = _legacyToken;
+    if (token == null) return null;
+    final sent = await _store.getString(legacyTokenSentKey);
+    return sent == token ? null : token;
   }
 
   Future<_Synced?> _readSynced() async {

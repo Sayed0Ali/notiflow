@@ -45,15 +45,15 @@ class ForegroundMessage {
 /// Call `Firebase.initializeApp` first, then `init` once, before
 /// `runApp` (so a cold-start tap is caught). Everything else is safe to
 /// call afterwards from anywhere.
-class NotificationKit {
-  NotificationKit._();
+class Notiflow {
+  Notiflow._();
 
   /// A separate instance for tests; apps use `instance`.
   @visibleForTesting
-  factory NotificationKit.forTesting() => NotificationKit._();
+  factory Notiflow.forTesting() => Notiflow._();
 
   /// The one instance for the app (plugins are process-wide singletons).
-  static final NotificationKit instance = NotificationKit._();
+  static final Notiflow instance = Notiflow._();
 
   final _permissionController =
       StreamController<NotificationPermission>.broadcast();
@@ -119,6 +119,11 @@ class NotificationKit {
   /// [registrar] sends the installation to your backend (optional for
   /// apps that only use topics or local reminders). [locale] and
   /// [discreet] can change later through `updateDevice`.
+  ///
+  /// [legacyToken] is for apps moving from FCM tokens: pass the token an
+  /// earlier release stored, and the backend gets it once as
+  /// `replacesToken`, so it can delete the token row and the phone isn't
+  /// notified twice. See `doc/migrating-from-tokens.md`.
   Future<void> init({
     required NotificationConfig config,
     required NotificationRouter router,
@@ -127,6 +132,7 @@ class NotificationKit {
     String locale = 'en',
     bool discreet = true,
     String? appVersion,
+    String? legacyToken,
     bool preferExactReminders = false,
     @visibleForTesting MessagingGateway? messaging,
     @visibleForTesting LocalNotificationsGateway? local,
@@ -168,7 +174,7 @@ class NotificationKit {
       registrar: registrar,
       now: _now,
       sleep: _sleep,
-    );
+    )..setLegacyToken(legacyToken);
     _reminders = ReminderScheduler(
       local: _local,
       store: _store,
@@ -541,7 +547,7 @@ class NotificationKit {
 
   void _ensureInit() {
     if (!_initialized) {
-      throw StateError('NotificationKit.init must be called first');
+      throw StateError('Notiflow.init must be called first');
     }
   }
 

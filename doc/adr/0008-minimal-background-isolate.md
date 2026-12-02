@@ -5,10 +5,10 @@
 **Decision.** The kit ships its own top-level `@pragma('vm:entry-point')`
 handlers:
 
-- `notificationKitBackgroundMessage` for FCM. It reads the
+- `notiflowBackgroundMessage` for FCM. It reads the
   `BackgroundSettings` that `init` saved as JSON (config, locale,
   discreet), then parses, de-dups and maybe displays.
-- `notificationKitBackgroundResponse` for buttons tapped without opening
+- `notiflowBackgroundResponse` for buttons tapped without opening
   the app. It only stores the action. The app receives it on
   `backgroundActions` the next time it runs.
 

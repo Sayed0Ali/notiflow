@@ -15,7 +15,7 @@ import 'package:notiflow/src/platform/key_value_store.dart';
 import 'package:notiflow/src/platform/shared_preferences_store.dart';
 import 'package:notiflow/src/storage_keys.dart';
 
-/// What the background isolate needs, saved by `NotificationKit.init`.
+/// What the background isolate needs, saved by `Notiflow.init`.
 class BackgroundSettings {
   /// Creates the settings.
   const BackgroundSettings({
@@ -62,7 +62,7 @@ class BackgroundSettings {
 /// FCM background handler (Android isolate; iOS with content-available).
 /// No app code runs here: parse, de-dup, maybe display, done.
 @pragma('vm:entry-point')
-Future<void> notificationKitBackgroundMessage(RemoteMessage message) async {
+Future<void> notiflowBackgroundMessage(RemoteMessage message) async {
   DartPluginRegistrant.ensureInitialized();
   final store = await SharedPreferencesStore.open();
   final settings = await BackgroundSettings.read(store);
@@ -83,9 +83,9 @@ Future<void> notificationKitBackgroundMessage(RemoteMessage message) async {
 }
 
 /// A button tapped without opening the app. It is stored, and the app
-/// receives it on `NotificationKit.backgroundActions` when it next runs.
+/// receives it on `Notiflow.backgroundActions` when it next runs.
 @pragma('vm:entry-point')
-void notificationKitBackgroundResponse(NotificationResponse response) {
+void notiflowBackgroundResponse(NotificationResponse response) {
   unawaited(_recordAction(response.payload, response.actionId));
 }
 

@@ -17,7 +17,7 @@ class FirebaseMessagingGateway implements MessagingGateway {
 
   @override
   void registerBackgroundHandler() =>
-      FirebaseMessaging.onBackgroundMessage(notificationKitBackgroundMessage);
+      FirebaseMessaging.onBackgroundMessage(notiflowBackgroundMessage);
 
   @override
   Stream<KitRemoteMessage> get onMessage =>

@@ -11,4 +11,4 @@ flutter run
 
 Without the Firebase files the app builds and shows a setup screen.
 Native setup (manifest, Gradle, AppDelegate, Info.plist) follows the
-package README.
+[full guide](../doc/guide.md).

@@ -9,7 +9,7 @@ and what to tell your backend.
   NotificationRouter    DeviceRegistrar    NotificationObserver   (you implement)
           ▲                    ▲                    ▲
           │                    │                    │
-  NotificationKit (facade: lib/src/notification_kit.dart)
+  Notiflow (facade: lib/src/notiflow_facade.dart)
     ├─ MessagePipeline   PayloadParser → SeenMessages → DisplayDecider
     ├─ PendingTapQueue   routing gate, routed-once memory
     ├─ RegistrationSync  snapshot, retries, weekly heartbeat
@@ -41,7 +41,7 @@ upgrade touches only `platform/` and `background/`.
 `show` becomes a local notification on the type's channel. `inApp` and
 `silent` go to `foregroundMessages`. The observer gets the events.
 
-**Background message (Android isolate).** `notificationKitBackgroundMessage`
+**Background message (Android isolate).** `notiflowBackgroundMessage`
 reads the `BackgroundSettings` that `init` saved (config, locale, discreet
 mode), then runs the same pipeline. No app code, DI or network runs there.
 
