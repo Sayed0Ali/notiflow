@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.0
+notiflow now covers the app, the server and the tests.
+
+- **Conversations:** `KitStyle.messaging` via `stylesByType`. Messages with
+  the same `conversation` share one notification that lists the latest
+  lines and their `sender`. `clearConversation()` and taps reset it.
+- **Replies:** `KitAction.reply`, with the text in `NotificationTap.input`.
+- **Background handler:** `init(backgroundHandler:)` runs button taps and
+  replies in the background. Without it, they wait on `backgroundActions`.
+- **Channels:** `sound`, `iosSound` and `timeSensitive`. Android group
+  summaries.
+- **`package:notiflow/testing.dart`:** `NotiflowTester` simulates pushes,
+  taps, replies and registration without Firebase or a device.
+- **`dart run notiflow:doctor`:** 21 checks of the Android and iOS setup, each
+  with the fix.
+- **`notiflow-server`** (npm, Node): `buildMessage`, `sendToDevices` and
+  `planRegistration`, plus JSON Schemas for the payload and the
+  registration body.
+- On-device tests with patrol on an Android emulator in CI.
+- `backgroundActions` is a broadcast stream: listening twice is safe, and
+  early actions go to the first listener.
+- pub.dev lists Android and iOS only.
+
 ## 0.1.0
 First release.
 

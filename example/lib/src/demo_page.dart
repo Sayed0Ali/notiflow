@@ -131,6 +131,20 @@ class _DemoPageState extends State<DemoPage> {
               'demo.silent (log only). See the README for the JSON.',
             ),
           ),
+          const _Header('Chat'),
+          ListTile(
+            title: const Text('Conversations and replies'),
+            subtitle: const Text(
+              'Send data-only pushes with type = demo.chat, sender, '
+              'conversation = demo and privacy = public: they stack in one '
+              'notification with a Reply button. The reply is handled in '
+              'the background (see the log).',
+            ),
+            trailing: TextButton(
+              onPressed: () => unawaited(_kit.clearConversation('demo')),
+              child: const Text('Mark read'),
+            ),
+          ),
           const _Header('Routing gate'),
           SwitchListTile(
             title: const Text('Routing ready'),

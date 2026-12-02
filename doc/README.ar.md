@@ -15,7 +15,7 @@
 
 ```yaml
 dependencies:
-  notiflow: ^0.1.0          # أو من git: ref v0.1.0
+  notiflow: ^0.2.0          # أو من git: ref v0.2.0
   firebase_core: ^5.2.0
 ```
 
@@ -125,3 +125,21 @@ await notiflow.requestPermission();            // في لحظة مناسبة، �
 - `expiresAt` و`privacy: secret`.
 - الأيقونة.
 - Force stop وموفّر البطارية.
+
+## 10. إشعارات الشات والرد
+
+- `stylesByType: {'chat': KitStyle.messaging}`: رسايل المحادثة الواحدة
+  بتتجمع في إشعار واحد فيه اسم المرسل وآخر الرسايل. السيرفر بيبعتها
+  data-only على Android، ومعاها `sender` و`conversation`.
+- `KitAction.reply(...)`: زرار رد من غير ما التطبيق يتفتح، والنص بيوصل في
+  `tap.input`.
+- `init(backgroundHandler: myTopLevelFn)`: بيبعت الرد للسيرفر في الخلفية
+  على طول.
+
+## 11. أدوات
+
+- `dart run notiflow:doctor`: بيفحص إعدادات Android وiOS ويقولك الحل.
+- `package:notiflow/testing.dart`: اختبر الـ router والـ registrar بتوعك من
+  غير Firebase ومن غير موبايل.
+- [`notiflow-server`](../server/node/): باكيدج Node للسيرفر. بتبني الرسالة
+  بلغة كل جهاز، وبتبعت على دفعات، وبتقولك على الأجهزة الميتة.

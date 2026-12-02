@@ -21,7 +21,8 @@ Future<void> main() async {
       router: DemoRouter(navigatorKey),
       registrar: LoggingRegistrar(),
       observer: LoggingObserver(),
-      appVersion: '0.1.0',
+      appVersion: '0.2.0',
+      backgroundHandler: demoBackgroundHandler,
     );
     // A signed-in user; the registrar logs what a backend would get.
     unawaited(Notiflow.instance.attachUser('demo-user'));

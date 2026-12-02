@@ -16,9 +16,14 @@ version, see the [README](../README.md).
 7. [Payload schema v1](#payload-schema-v1)
 8. [Sending from a backend](#sending-from-a-backend)
 9. [Reminders](#reminders)
-10. [Troubleshooting](#troubleshooting)
-11. [Known platform limits](#known-platform-limits)
-12. [Example app](#example-app)
+10. [Conversations and replies](#conversations-and-replies)
+11. [Sounds and time-sensitive alerts](#sounds-and-time-sensitive-alerts)
+12. [Testing your app](#testing-your-app)
+13. [Doctor](#doctor)
+14. [Server package](#server-package)
+15. [Troubleshooting](#troubleshooting)
+16. [Known platform limits](#known-platform-limits)
+17. [Example app](#example-app)
 
 ---
 
@@ -28,7 +33,7 @@ From pub.dev:
 
 ```yaml
 dependencies:
-  notiflow: ^0.1.0
+  notiflow: ^0.2.0
   firebase_core: ^5.2.0
 ```
 
@@ -39,7 +44,7 @@ dependencies:
   notiflow:
     git:
       url: https://github.com/Sayed0Ali/notiflow.git
-      ref: v0.1.0
+      ref: v0.2.0
 ```
 
 Requirements: Flutter 3.44 or later (Dart 3.12), Android minSdk 24 and
@@ -353,7 +358,7 @@ kit.foregroundMessages.listen((m) {
   if (m.mode == ForegroundMode.silent) refresh(m.payload.type);
 });
 
-// Buttons tapped without opening the app (listen once).
+// Buttons tapped without opening the app (when no backgroundHandler ran them).
 kit.backgroundActions.listen((tap) => handle(tap.actionId, tap.payload));
 
 // Back online: retry a failed device sync now.
@@ -406,6 +411,12 @@ keys are kept in `payload.extras`.
 | `group` | no | Android group key / iOS thread id. |
 | `collapse` | no | Replaces an earlier notification with the same key. |
 | `expiresAt` | no | ISO-8601 UTC. An expired message is dropped. |
+| `sender` | no | Chat: who wrote it, shown in a conversation notification. |
+| `conversation` | no | Chat: messages with the same value share one notification (with `KitStyle.messaging`). |
+| `conversationTitle` | no | Chat: name of a group conversation. |
+
+A formal JSON Schema is in
+[server/node/schema/payload.v1.schema.json](../server/node/schema/payload.v1.schema.json).
 
 Don't use FCM-reserved keys (`from`, `notification`, `message_type`,
 `google.*`, `gcm.*`). Keep the whole message under 4 KB.
@@ -536,6 +547,128 @@ final list = await reminders.scheduled();
 - In discreet mode, reminders that aren't `PrivacyLevel.public` show the
   generic title and body.
 
+## Conversations and replies
+
+Chat messages can share one notification per conversation, listing the
+latest lines with their senders, with a Reply button that works without
+opening the app.
+
+```dart
+NotificationConfig(
+  // ...
+  stylesByType: const {'chat': KitStyle.messaging},
+  actionsByType: const {
+    'chat': [KitAction.reply(id: 'reply', title: 'Reply', placeholder: 'Message')],
+  },
+  selfName: 'You', // how the user appears in the conversation (localize it)
+);
+```
+
+- The server sends **data-only** messages on Android, with `sender`,
+  `conversation` and the text in `title` / `body`. A notification message
+  would be drawn by the OS, one per push. `notiflow-server` does this for
+  you. iOS gets an alert in the conversation's thread.
+- The last 6 lines of each conversation are kept, in the background
+  isolate too. Tapping the notification, or calling
+  `Notiflow.instance.clearConversation(id)` when the chat screen opens,
+  removes the notification and forgets them.
+- In discreet mode, a private chat message falls back to the generic
+  text: no names, no lines.
+
+**Handling a reply without opening the app.** Pass a top-level function:
+
+```dart
+@pragma('vm:entry-point')
+Future<void> onBackgroundAction(NotificationTap tap) async {
+  if (tap.actionId == 'reply') {
+    await myApi.sendMessage(tap.payload.conversation!, tap.input!);
+  }
+}
+
+await Notiflow.instance.init(
+  // ...
+  backgroundHandler: onBackgroundAction,
+);
+```
+
+It runs in a background isolate: no app state, no DI, no router. Create
+what you need inside it (an HTTP client, a token from secure storage). If
+it throws, or if you don't pass one, the action is kept and delivered on
+`backgroundActions` the next time the app runs.
+
+## Sounds and time-sensitive alerts
+
+```dart
+const KitChannel(
+  id: 'orders',
+  name: 'Orders',
+  importance: KitImportance.high,
+  sound: 'order_bell',       // android/app/src/main/res/raw/order_bell.mp3
+  iosSound: 'order_bell.caf', // in the Runner bundle
+  timeSensitive: true,        // iOS: breaks through Focus
+);
+```
+
+- Android fixes a channel's sound when the channel is created, like its
+  importance. To change it, use a new channel id.
+- Time-sensitive needs the **Time Sensitive Notifications** capability in
+  Xcode.
+- Android: once two notifications of the same `group` are on screen,
+  notiflow adds a summary notification that bundles them.
+
+## Testing your app
+
+`package:notiflow/testing.dart` runs a real `Notiflow` over in-memory
+stand-ins for Firebase and the notification plugin. You can test your
+router, registrar and screens without a device:
+
+```dart
+import 'package:notiflow/testing.dart';
+
+test('a booking push opens the booking', () async {
+  final router = MyRouter();
+  final tester = await NotiflowTester.start(config: config, router: router);
+  addTearDown(tester.dispose);
+
+  await tester.tapPush({'id': 'm1', 'type': 'booking', 'route': '/b/42'});
+  await tester.notiflow.setRoutingReady(ready: true);
+  expect(router.lastPath, '/b/42');
+});
+```
+
+| Call | Simulates |
+| --- | --- |
+| `NotiflowTester.start(launchedFrom: data)` | The app launched by tapping a push. |
+| `receivePush(data, title:, body:)` | A push while the app is open. Check `shown` or `foregroundMessages`. |
+| `tapPush(data)` | A tap on a pushed notification from the background. |
+| `tapShown(actionId:, input:)` | A tap (or a button, or a reply) on a notification notiflow displayed. |
+| `completeRegistration(fid)` | FCM handing out an Installation ID. |
+| `runBackgroundHandler(handler, data:, actionId:, input:)` | Your background handler, as the isolate calls it. |
+
+The repository's own device tests use the same tester with
+`useDeviceNotifications: true` and [patrol](https://pub.dev/packages/patrol).
+See `example/patrol_test/`.
+
+## Doctor
+
+From your app's folder:
+
+```sh
+dart run notiflow:doctor
+```
+
+It checks the Android manifest (and the merged one after a build), Gradle,
+the status-bar icon and `keep.xml`, `Info.plist`, `AppDelegate.swift`, the
+push entitlement and the Firebase files. Each problem comes with the fix
+and a link to this guide. It exits with 1 on a failure, so you can run it
+in CI.
+
+## Server package
+
+[`notiflow-server`](../server/node/) (npm) is the backend half for Node:
+`buildMessage`, `sendToDevices` (batches, dead-device cleanup) and
+`planRegistration` (no duplicate rows). See its README.
+
 ## Troubleshooting
 
 **A notification doesn't show.** Go through this list in order:
@@ -618,7 +751,8 @@ flutter run
 
 Then send a push to the Installation ID shown on screen. The JSON in
 [Sending from a backend](#sending-from-a-backend) works, with `type` set to
-`demo.show`, `demo.inapp`, `demo.silent` or `demo.actions`.
+`demo.show`, `demo.inapp`, `demo.silent`, `demo.actions` or `demo.chat`
+(data-only, with `sender`, `conversation: demo` and `privacy: public`).
 
 ## Development
 

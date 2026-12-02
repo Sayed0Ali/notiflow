@@ -30,11 +30,20 @@ NotificationConfig buildConfig() => NotificationConfig(
     ),
   ],
   defaultChannelId: 'general',
-  channelByType: const {'reminder': 'reminders', 'demo.inapp': 'messages'},
+  channelByType: const {
+    'reminder': 'reminders',
+    'demo.inapp': 'messages',
+    'demo.chat': 'messages',
+  },
+  // Chat messages stack in one notification per conversation.
+  stylesByType: const {'demo.chat': KitStyle.messaging},
   actionsByType: const {
     'demo.actions': [
       KitAction(id: 'open', title: 'Open', opensApp: true),
       KitAction(id: 'done', title: 'Mark done'),
+    ],
+    'demo.chat': [
+      KitAction.reply(id: 'reply', title: 'Reply', placeholder: 'Message'),
     ],
   },
   foreground: const ForegroundPolicy(
@@ -135,4 +144,14 @@ class TapDetailsPage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Runs buttons tapped without opening the app, in a background isolate
+/// (no app state here). A real app would send the reply to its API.
+@pragma('vm:entry-point')
+Future<void> demoBackgroundHandler(NotificationTap tap) async {
+  debugPrint(
+    'notiflow demo: ${tap.actionId} on ${tap.payload.type}'
+    '${tap.input == null ? '' : ': "${tap.input}"'}',
+  );
 }

@@ -1,8 +1,9 @@
 name: notiflow
 description: >-
-  Push and local notifications for Flutter on FCM Installation IDs and
-  flutter_local_notifications: foreground policy, safe tap routing, privacy.
-version: 0.1.0
+  Push and local notifications for Flutter: safe tap routing, chat
+  notifications with replies, privacy, FCM Installation IDs, a test kit and
+  a setup doctor.
+version: 0.2.0
 homepage: https://github.com/Sayed0Ali/notiflow
 repository: https://github.com/Sayed0Ali/notiflow
 issue_tracker: https://github.com/Sayed0Ali/notiflow/issues

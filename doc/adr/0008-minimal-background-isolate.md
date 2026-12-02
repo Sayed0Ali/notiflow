@@ -14,6 +14,9 @@ handlers:
 
 Neither handler uses the app's DI, router or network.
 
+Amended by ADR 0010: an opt-in `backgroundHandler` can run button taps and
+replies in the background.
+
 **Consequences.** Apps write no background code and can't break the
 isolate. If an app needs real background work later, an optional hook will
 be added then.
