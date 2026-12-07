@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:notiflow/notiflow.dart';
 import 'package:notiflow/src/background/background_entry.dart';
+import 'package:notiflow/src/platform/firebase_messaging_gateway.dart';
 import 'package:notiflow/src/platform/local_notifications_gateway.dart';
 import 'package:notiflow/src/platform/messaging_gateway.dart';
+import 'package:notiflow/src/registration/registration_sync.dart';
 import 'package:notiflow/src/storage_keys.dart';
 
 import 'support/fakes.dart';
@@ -284,5 +287,50 @@ void main() {
       ),
     );
     expect(local.scheduled.single.title, 'سواء');
+  });
+
+  test(
+    'init does not wait on backoff when the backend is unreachable',
+    () async {
+      await store.setString(
+        RegistrationSync.pendingUnregisterKey,
+        '{"installationId":"old"}',
+      );
+      registrar.results.addAll(List.filled(20, const RegistrarRetryLater()));
+      final release = Completer<void>();
+      await kit.init(
+        config: testConfig(),
+        router: router,
+        registrar: registrar,
+        messaging: messaging,
+        local: local,
+        store: store,
+        timeZones: FakeTimeZones(),
+        platform: DevicePlatform.android,
+        // A real wait: never released before init returns.
+        sleep: (_) => release.future,
+        listenToLifecycle: false,
+      );
+      expect(kit.isInitialized, isTrue);
+      expect(registrar.unregistered, ['old']);
+      release.complete();
+    },
+  );
+
+  test(
+    'an unreadable stored action is skipped, not thrown out of init',
+    () async {
+      await store.setStringList(StorageKeys.backgroundActions, [
+        'not json',
+        '{"payload": 42}',
+      ]);
+      await init();
+      expect(kit.isInitialized, isTrue);
+      expect(observer.logs, contains('warning: unreadable stored action'));
+    },
+  );
+
+  test('the Firebase gateway can be created before Firebase is set up', () {
+    expect(FirebaseMessagingGateway.new, returnsNormally);
   });
 }

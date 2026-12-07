@@ -15,7 +15,7 @@
 
 ```yaml
 dependencies:
-  notiflow: ^0.2.0          # أو من git: ref v0.2.0
+  notiflow: ^0.2.1          # أو من git: ref v0.2.1
   firebase_core: ^5.2.0
 ```
 
