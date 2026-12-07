@@ -5,11 +5,15 @@ import 'package:notiflow/src/platform/messaging_gateway.dart';
 
 /// `MessagingGateway` on firebase_messaging (FID registration mode).
 class FirebaseMessagingGateway implements MessagingGateway {
-  /// Creates the gateway. `Firebase.initializeApp` must have run.
+  /// Creates the gateway. `Firebase.initializeApp` must have run before
+  /// its first call; creating it never throws, so `Notiflow.init` can log a
+  /// missing Firebase setup instead of failing.
   FirebaseMessagingGateway([FirebaseMessaging? messaging])
-    : _messaging = messaging ?? FirebaseMessaging.instance;
+    : _injected = messaging;
 
-  final FirebaseMessaging _messaging;
+  final FirebaseMessaging? _injected;
+
+  FirebaseMessaging get _messaging => _injected ?? FirebaseMessaging.instance;
 
   bool get _isApple =>
       defaultTargetPlatform == TargetPlatform.iOS ||

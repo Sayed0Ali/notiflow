@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.1
+- **Fix: an offline phone no longer holds the app.** `init`,
+  `attachUser`, `detachUser` and `updateDevice` waited for every backoff
+  retry of the device sync, so `init` could keep the app from starting for
+  minutes (for example after signing out while offline). They now return
+  after the first attempt; the retries go on in the background.
+- **Fix: signing out while the device was being registered left it on
+  the old account,** so that phone kept getting the old user's pushes.
+  The registration now remembers which user it was for. If the user
+  signed out meanwhile, the row is removed; if they switched accounts, it
+  is moved to the new user. A sign-out during a retry wait no longer
+  registers the old user again.
+- `init` no longer throws when Firebase isn't set up: the failure is
+  logged and the other features (local notifications, reminders) keep
+  working.
+- An unreadable stored background action is skipped and logged instead
+  of stopping `init` halfway.
+- The `clearConversation` log line names the conversation.
+- Tests that count registrar retries should now wait for the background
+  retries (for example with `pumpEventQueue()`).
+
 ## 0.2.0
 notiflow now covers the app, the server and the tests.
 

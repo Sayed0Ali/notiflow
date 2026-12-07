@@ -29,7 +29,7 @@ It works with any router, state management or DI.
 
 ```yaml
 dependencies:
-  notiflow: ^0.2.0
+  notiflow: ^0.2.1
   firebase_core: ^5.2.0
 ```
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -12,6 +13,10 @@ import 'package:notiflow/src/registration/retry_policy.dart';
 /// installation id, device settings), so it is never lost; only a
 /// pending unregister is persisted. Triggers that arrive while a sync
 /// runs are coalesced into one more run.
+///
+/// A sync never holds its caller through a backoff: the returned future
+/// completes after the first attempt (or the first wait for a retry), and
+/// the retries go on in the background. [whenIdle] waits for all of it.
 class RegistrationSync {
   /// Creates the sync.
   RegistrationSync({
@@ -64,6 +69,7 @@ class RegistrationSync {
   String? _legacyToken;
 
   Future<void>? _running;
+  Completer<void>? _settled;
   bool _again = false;
 
   /// The signed-in user, if any.
@@ -137,15 +143,29 @@ class RegistrationSync {
   }
 
   /// Runs a sync now (or once more after the running one).
+  ///
+  /// Completes after the first attempt, or as soon as the sync has to wait
+  /// before a retry; the retries continue in the background (see
+  /// [whenIdle]). So `init`, sign-in and sign-out never wait on backoff
+  /// while the backend is unreachable.
   Future<void> sync() {
-    final running = _running;
-    if (running != null) {
+    if (_running != null) {
       _again = true;
-      return running;
+      return _settled!.future;
     }
-    final run = _loop();
-    _running = run;
-    return run;
+    final settled = Completer<void>();
+    _settled = settled;
+    _running = _loop().whenComplete(() {
+      if (!settled.isCompleted) settled.complete();
+    });
+    return settled.future;
+  }
+
+  /// Completes when no sync is running, retries included.
+  Future<void> whenIdle() async {
+    while (_running != null) {
+      await _running;
+    }
   }
 
   Future<void> _loop() async {
@@ -187,6 +207,10 @@ class RegistrationSync {
     }
 
     if (desired == null) return;
+    // The user this registration is for. If it changes while the call is
+    // out (a sign-out or account switch), the answer must not be saved as
+    // theirs.
+    final userId = _userId;
     final synced = await _readSynced();
     final legacyToken = await _unsentLegacyToken();
     final upToDate =
@@ -204,15 +228,30 @@ class RegistrationSync {
       installationId: previousId == desired.installationId ? null : previousId,
       token: legacyToken,
     );
-    final result = await _withRetry(() => registrar.register(request));
+    final result = await _withRetry(
+      () => registrar.register(request),
+      stillWanted: () => _userId == userId,
+    );
     if (result is RegistrarOk) {
       if (legacyToken != null) {
         await _store.setString(legacyTokenSentKey, legacyToken);
       }
+      if (_userId != userId) {
+        // Signed out (or switched) while the backend was answering: the
+        // row it just saved belongs to the previous user. Remove it, unless
+        // the next run moves it to the new user.
+        await _store.setString(
+          pendingUnregisterKey,
+          jsonEncode({'installationId': desired.installationId}),
+        );
+        await _store.remove(syncedKey);
+        _again = true;
+        return;
+      }
       await _store.setString(
         syncedKey,
         jsonEncode({
-          'userId': _userId,
+          'userId': userId,
           'syncedAt': _now().toUtc().toIso8601String(),
           'registration': desired.toJson(),
         }),
@@ -222,8 +261,9 @@ class RegistrationSync {
   }
 
   Future<RegistrarResult> _withRetry(
-    Future<RegistrarResult> Function() call,
-  ) async {
+    Future<RegistrarResult> Function() call, {
+    bool Function()? stillWanted,
+  }) async {
     for (var attempt = 1; ; attempt++) {
       RegistrarResult result;
       try {
@@ -251,7 +291,16 @@ class RegistrationSync {
             );
             return result;
           }
+          // Let the caller go: the retries continue in the background.
+          final settled = _settled;
+          if (settled != null && !settled.isCompleted) settled.complete();
           await _sleep(after ?? retry.delayAfter(attempt, _random));
+          if (stillWanted != null && !stillWanted()) {
+            // The user changed during the wait; the next run sends what
+            // is wanted now.
+            _again = true;
+            return result;
+          }
       }
     }
   }

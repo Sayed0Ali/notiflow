@@ -33,7 +33,7 @@ From pub.dev:
 
 ```yaml
 dependencies:
-  notiflow: ^0.2.0
+  notiflow: ^0.2.1
   firebase_core: ^5.2.0
 ```
 
@@ -44,7 +44,7 @@ dependencies:
   notiflow:
     git:
       url: https://github.com/Sayed0Ali/notiflow.git
-      ref: v0.2.0
+      ref: v0.2.1
 ```
 
 Requirements: Flutter 3.44 or later (Dart 3.12), Android minSdk 24 and
@@ -708,8 +708,10 @@ routed only once per message id, by design.
 
 **Registration never reaches the backend.** Check `attachUser` was called.
 Your registrar must return `RegistrarRetryLater` for network errors, not
-throw (a throw is treated as retry later). After 8 tries the kit waits for
-the next app start or `retryPendingSync()`.
+throw (a throw is treated as retry later). The retries run in the
+background: `attachUser`, `detachUser` and `init` return after the first
+attempt. After 8 tries the kit waits for the next app start, resume or
+`retryPendingSync()`.
 
 ## Known platform limits
 

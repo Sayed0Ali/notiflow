@@ -56,7 +56,12 @@ message id, and that memory survives restarts.
 stored snapshot of `{fid, user, locale, timezone, discreet, pushEnabled,
 appVersion}`. If something changed, or 7 days passed, and a user is
 attached, it calls `DeviceRegistrar.register` and retries with backoff and
-jitter. Topics are re-subscribed when the FID changes.
+jitter. Callers (`init`, `attachUser`, `detachUser`, `updateDevice`) wait
+for the first attempt only; the retries run in the background, so an
+offline phone never holds startup or sign-out. The user a call was made
+for is remembered: if they sign out or switch while the backend answers,
+the row is removed (or moved to the new user) instead of being kept.
+Topics are re-subscribed when the FID changes.
 
 ## Decisions
 

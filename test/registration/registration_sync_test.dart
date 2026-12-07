@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -76,6 +77,7 @@ void main() {
     final sync = newSync();
     await sync.setInstallationId('fid-1');
     await sync.attachUser('u1');
+    await sync.whenIdle();
     expect(registrar.registered, hasLength(3));
     expect(sleeps, hasLength(2));
     expect(sleeps.first, lessThanOrEqualTo(const Duration(seconds: 2)));
@@ -87,6 +89,7 @@ void main() {
     final sync = newSync();
     await sync.setInstallationId('fid-1');
     await sync.attachUser('u1');
+    await sync.whenIdle();
     expect(registrar.registered, hasLength(8));
     await sync.sync();
     expect(registrar.registered, hasLength(9));
@@ -109,6 +112,7 @@ void main() {
     await sync.attachUser('u1');
     registrar.results.addAll(List.filled(8, const RegistrarRetryLater()));
     await sync.detachUser();
+    await sync.whenIdle();
     expect(registrar.unregistered, hasLength(8));
     expect(storage[RegistrationSync.pendingUnregisterKey], isNotNull);
 
@@ -126,6 +130,7 @@ void main() {
       await sync.attachUser('alice');
       registrar.results.addAll(List.filled(8, const RegistrarRetryLater()));
       await sync.detachUser();
+      await sync.whenIdle();
       registrar.results.clear();
       registrar.unregistered.clear();
 
@@ -161,6 +166,7 @@ void main() {
       await sync.attachUser('u1');
       registrar.results.addAll(List.filled(8, const RegistrarRetryLater()));
       await sync.setInstallationId('fid-2');
+      await sync.whenIdle();
 
       final restarted = newSync();
       await restarted.setInstallationId('fid-2');
@@ -173,6 +179,7 @@ void main() {
       final sync = newSync()..setLegacyToken('old-token');
       await sync.setInstallationId('fid-1');
       await sync.attachUser('u1');
+      await sync.whenIdle();
       expect(registrar.registered.map((r) => r.replacesToken), [
         'old-token',
         'old-token',
@@ -228,7 +235,132 @@ void main() {
     );
     await sync.setInstallationId('fid-1');
     await sync.attachUser('u1');
+    await sync.whenIdle();
     expect(sleeps, hasLength(1));
+  });
+
+  group('never holds the caller through a backoff', () {
+    test('a sign-in returns after the first attempt; retries go on '
+        'in the background', () async {
+      registrar.results.addAll(List.filled(3, const RegistrarRetryLater()));
+      final release = Completer<void>();
+      final waits = <Duration>[];
+      final sync = RegistrationSync(
+        store: MemoryKeyValueStore(storage),
+        platform: DevicePlatform.android,
+        observer: RecordingObserver(),
+        registrar: registrar,
+        // A real wait: blocks until the test releases it.
+        sleep: (d) {
+          waits.add(d);
+          return release.future;
+        },
+        random: Random(1),
+      );
+      await sync.setInstallationId('fid-1');
+      await sync.attachUser('u1');
+      expect(registrar.registered, hasLength(1));
+      expect(waits, hasLength(1));
+
+      release.complete();
+      await sync.whenIdle();
+      expect(registrar.registered, hasLength(4));
+      expect(storage[RegistrationSync.syncedKey], isNotNull);
+    });
+
+    test('an unregister left by an offline sign-out does not hold the next '
+        'sync', () async {
+      storage[RegistrationSync.pendingUnregisterKey] =
+          '{"installationId":"old"}';
+      registrar.results.addAll(List.filled(8, const RegistrarRetryLater()));
+      final release = Completer<void>();
+      final sync = RegistrationSync(
+        store: MemoryKeyValueStore(storage),
+        platform: DevicePlatform.android,
+        observer: RecordingObserver(),
+        registrar: registrar,
+        sleep: (_) => release.future,
+      );
+      await sync.update(locale: 'ar');
+      expect(registrar.unregistered, ['old']);
+      release.complete();
+      await sync.whenIdle();
+    });
+  });
+
+  group('the user changes while the backend is answering', () {
+    test('a sign-out during the first registration removes the row', () async {
+      final answer = Completer<RegistrarResult>();
+      final slow = _SlowRegistrar(answer.future);
+      final sync = RegistrationSync(
+        store: MemoryKeyValueStore(storage),
+        platform: DevicePlatform.android,
+        observer: RecordingObserver(),
+        registrar: slow,
+        sleep: (_) async {},
+      );
+      await sync.setInstallationId('fid-1');
+      final signIn = sync.attachUser('alice');
+      await pumpEventQueue();
+      final signOut = sync.detachUser();
+      answer.complete(const RegistrarOk());
+      await signIn;
+      await signOut;
+      await sync.whenIdle();
+
+      expect(slow.unregistered, ['fid-1']);
+      expect(storage[RegistrationSync.syncedKey], isNull);
+      expect(storage[RegistrationSync.pendingUnregisterKey], isNull);
+    });
+
+    test('an account switch during the registration moves the row to the '
+        'new user', () async {
+      final answer = Completer<RegistrarResult>();
+      final slow = _SlowRegistrar(answer.future);
+      final sync = RegistrationSync(
+        store: MemoryKeyValueStore(storage),
+        platform: DevicePlatform.android,
+        observer: RecordingObserver(),
+        registrar: slow,
+        sleep: (_) async {},
+      );
+      await sync.setInstallationId('fid-1');
+      final alice = sync.attachUser('alice');
+      await pumpEventQueue();
+      final signOut = sync.detachUser();
+      final bob = sync.attachUser('bob');
+      answer.complete(const RegistrarOk());
+      await alice;
+      await signOut;
+      await bob;
+      await sync.whenIdle();
+
+      expect(slow.registered, hasLength(2));
+      expect(slow.unregistered, isEmpty);
+      final synced = storage[RegistrationSync.syncedKey]! as String;
+      expect(synced, contains('"userId":"bob"'));
+    });
+
+    test('a sign-out during a retry wait does not register the old user '
+        'again', () async {
+      registrar.results.add(const RegistrarRetryLater());
+      final release = Completer<void>();
+      final sync = RegistrationSync(
+        store: MemoryKeyValueStore(storage),
+        platform: DevicePlatform.android,
+        observer: RecordingObserver(),
+        registrar: registrar,
+        sleep: (_) => release.future,
+      );
+      await sync.setInstallationId('fid-1');
+      await sync.attachUser('alice');
+      await sync.detachUser();
+      release.complete();
+      await sync.whenIdle();
+
+      expect(registrar.registered, hasLength(1));
+      expect(storage[RegistrationSync.syncedKey], isNull);
+    });
   });
 
   test('RetryPolicy doubles, caps and jitters', () {
@@ -249,4 +381,26 @@ class _ThrowingRegistrar implements DeviceRegistrar {
   @override
   Future<RegistrarResult> unregister(String installationId) =>
       Future.error(StateError('offline'));
+}
+
+class _SlowRegistrar implements DeviceRegistrar {
+  _SlowRegistrar(this._first);
+
+  final Future<RegistrarResult> _first;
+  final registered = <DeviceRegistration>[];
+  final unregistered = <String>[];
+
+  @override
+  Future<RegistrarResult> register(DeviceRegistration registration) async {
+    registered.add(registration);
+    if (registered.length > 1) return const RegistrarOk();
+    final answer = await _first;
+    return answer;
+  }
+
+  @override
+  Future<RegistrarResult> unregister(String installationId) async {
+    unregistered.add(installationId);
+    return const RegistrarOk();
+  }
 }

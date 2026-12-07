@@ -233,7 +233,7 @@ class Notiflow {
       final response = await _local.launchResponse();
       if (response != null) await _onLocalResponse(response, launch: true);
     });
-    await _drainBackgroundActions();
+    await _guard('background actions', _drainBackgroundActions);
     await _registration.update(
       locale: locale,
       timezone: _timezone,
@@ -345,7 +345,10 @@ class Notiflow {
   Future<void> clearConversation(String conversation) async {
     _ensureInit();
     await ConversationStore(_store).clear(conversation);
-    await _guard('clear ', () => _local.cancelConversation(conversation));
+    await _guard(
+      'clear $conversation',
+      () => _local.cancelConversation(conversation),
+    );
   }
 
   /// Retries a device sync that failed (call it when back online).
@@ -513,15 +516,12 @@ class Notiflow {
     if (stored == null || stored.isEmpty) return;
     await _store.remove(StorageKeys.backgroundActions);
     for (final text in stored) {
-      final json = jsonDecode(text) as Map<String, Object?>;
-      final payload = _decodeLocal(json['payload'] as String?);
-      if (payload == null) continue;
-      final tap = NotificationTap(
-        payload: payload,
-        source: TapSource.backgroundAction,
-        actionId: json['actionId'] as String?,
-        input: json['input'] as String?,
-      );
+      final tap = _decodeAction(text);
+      if (tap == null) {
+        _observer.log(NotificationLogLevel.warning, 'unreadable stored action');
+        continue;
+      }
+      final payload = tap.payload;
       _observer.onEvent(
         NotificationEvent(
           NotificationEventKind.actionTapped,
@@ -531,6 +531,24 @@ class Notiflow {
         ),
       );
       _emitAction(tap);
+    }
+  }
+
+  NotificationTap? _decodeAction(String text) {
+    try {
+      final json = jsonDecode(text);
+      if (json is! Map<String, Object?>) return null;
+      final payload = _decodeLocal(json['payload'] as String?);
+      if (payload == null) return null;
+      return NotificationTap(
+        payload: payload,
+        source: TapSource.backgroundAction,
+        actionId: json['actionId'] as String?,
+        input: json['input'] as String?,
+      );
+    } on Object {
+      // FormatException, or a field of the wrong type.
+      return null;
     }
   }
 
@@ -561,7 +579,7 @@ class Notiflow {
 
   Future<void> _onResume() async {
     await refreshPermission();
-    await _drainBackgroundActions();
+    await _guard('background actions', _drainBackgroundActions);
     await _guard('time zone change', () async {
       final zone = await _timeZones.useDeviceZone();
       if (zone == _timezone) return;
