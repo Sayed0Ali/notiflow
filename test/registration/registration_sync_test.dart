@@ -391,9 +391,11 @@ class _SlowRegistrar implements DeviceRegistrar {
   final unregistered = <String>[];
 
   @override
-  Future<RegistrarResult> register(DeviceRegistration registration) {
+  Future<RegistrarResult> register(DeviceRegistration registration) async {
     registered.add(registration);
-    return registered.length == 1 ? _first : Future.value(const RegistrarOk());
+    if (registered.length > 1) return const RegistrarOk();
+    final answer = await _first;
+    return answer;
   }
 
   @override
